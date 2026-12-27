@@ -9,7 +9,7 @@ service cloud.firestore {
       allow create, delete: if false;
       allow update: if owns(uid)
         && request.resource.data.diff(resource.data).affectedKeys()
-          .hasOnly(['fullName', 'phoneNumber', 'country', 'locale', 'updatedAt'])
+          .hasOnly(['fullName', 'phoneNumber', 'country', 'locale'])
         && (resource.data.verificationStatus != 'pending'
           || !request.resource.data.diff(resource.data).affectedKeys()
             .hasAny(['fullName', 'phoneNumber', 'country']))
