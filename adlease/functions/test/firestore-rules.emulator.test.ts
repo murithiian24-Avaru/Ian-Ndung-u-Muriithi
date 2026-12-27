@@ -28,6 +28,7 @@ test("users can edit profile allowlist but cannot alter server-owned account sta
   await assertFails(updateDoc(doc(db, "users/u1"), { status: "active" }));
   await assertFails(updateDoc(doc(db, "users/u1"), { verificationStatus: "approved" }));
   await assertFails(updateDoc(doc(db, "users/u1"), { isAdmin: true }));
+  await assertFails(updateDoc(doc(db, "users/u1"), { updatedAt: new Date() }));
 });
 
 test("clients cannot create reward ledger or wallet entries", async () => {
