@@ -127,12 +127,12 @@ export default function GrowthPage() {
                   <tr key={r.id} className="border-b border-gray-50 hover:bg-gray-50">
                     <td className="p-4">
                       <p className="text-sm font-medium">{r.companyName}</p>
-                      {r.notes && <p className="text-xs text-gray-400 max-w-xs truncate">{r.notes}</p>}
+                      {r.message && <p className="text-xs text-gray-400 max-w-xs truncate">{r.message}</p>}
                     </td>
                     <td className="p-4 text-sm text-gray-600">
                       {r.contactName}<br />
                       <span className="text-xs text-gray-400">{r.email}</span>
-                      {r.phoneNumber && <><br /><span className="text-xs text-gray-400">{r.phoneNumber}</span></>}
+                      {r.phone && <><br /><span className="text-xs text-gray-400">{r.phone}</span></>}
                     </td>
                     {tab === 'partner' && (
                       <td className="p-4 text-sm text-gray-600">{r.partnershipType}</td>

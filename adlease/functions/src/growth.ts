@@ -69,6 +69,7 @@ export const joinWaitlist = onCall(async (request) => {
   if (!INTERESTS.includes(interest)) {
     throw new HttpsError("invalid-argument", "Invalid interest.");
   }
+  const phoneNumber = textField(request.data?.phoneNumber, "phoneNumber", 32, false);
   const ref = db().collection("waitlist").doc(dedupeId("wl", email));
   const result = await db().runTransaction(async (tx) => {
     const existing = await tx.get(ref);
@@ -77,6 +78,7 @@ export const joinWaitlist = onCall(async (request) => {
       email,
       fullName,
       interest,
+      phoneNumber,
       status: "new",
       createdAt: FieldValue.serverTimestamp(),
       schemaVersion: 1,
@@ -161,6 +163,7 @@ export const adminListWaitlist = onCall(async (request) => {
         email: data.email,
         fullName: data.fullName,
         interest: data.interest,
+        phoneNumber: data.phoneNumber ?? null,
         status: data.status,
         createdAt: data.createdAt?.toDate?.()?.toISOString?.() ?? null,
       };
@@ -229,11 +232,16 @@ export const adminUpdateEnquiryStatus = onCall(async (request) => {
 
 export const adminListActivity = onCall(async (request) => {
   await requireAdmin(request);
-  const snap = await db()
-    .collection("adminAudit")
-    .orderBy("createdAt", "desc")
-    .limit(PAGE)
-    .get();
+  const cursor = request.data?.startAfter;
+  let query = db().collection("adminAudit").orderBy("createdAt", "desc");
+  if (cursor !== undefined && cursor !== null && cursor !== "") {
+    const ms = typeof cursor === "number" ? cursor : Date.parse(String(cursor));
+    if (!Number.isFinite(ms)) {
+      throw new HttpsError("invalid-argument", "startAfter must be a timestamp.");
+    }
+    query = query.startAfter(new Date(ms));
+  }
+  const snap = await query.limit(PAGE).get();
   return {
     entries: snap.docs.map((d) => {
       const data = d.data();

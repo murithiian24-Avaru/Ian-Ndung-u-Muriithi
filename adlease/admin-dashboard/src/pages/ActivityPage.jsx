@@ -1,35 +1,36 @@
 import React, { useEffect, useState } from 'react'
 import { adminApi } from '../api'
 
-function formatTs(ts) {
-  if (!ts) return '—'
-  const d = new Date(ts)
+function formatTs(iso) {
+  if (!iso) return '—'
+  const d = new Date(iso)
   return isNaN(d) ? '—' : d.toLocaleString()
 }
 
+// adminListActivity returns the adminAudit shape:
+// {id, actorUid, action, kind, targetUid, campaignId, enquiryId, status, createdAt}
 export default function ActivityPage() {
   const [entries, setEntries] = useState(null)
   const [error, setError] = useState('')
   const [loadingMore, setLoadingMore] = useState(false)
   const [exhausted, setExhausted] = useState(false)
 
-  async function load(startAfter) {
-    const data = await adminApi.listActivity(startAfter)
-    return data.entries || []
-  }
-
   useEffect(() => {
-    load().then(setEntries).catch((e) => {
-      setError(e.message)
-      setEntries([])
-    })
+    adminApi.listActivity()
+      .then((d) => setEntries(d.entries || []))
+      .catch((e) => {
+        setError(e.message)
+        setEntries([])
+      })
   }, [])
 
   async function more() {
     if (!entries || entries.length === 0) return
     setLoadingMore(true)
     try {
-      const next = await load(entries[entries.length - 1].at)
+      const last = entries[entries.length - 1]
+      const data = await adminApi.listActivity(last.createdAt)
+      const next = data.entries || []
       if (next.length === 0) setExhausted(true)
       else setEntries([...entries, ...next])
     } catch (e) {
@@ -37,6 +38,10 @@ export default function ActivityPage() {
     } finally {
       setLoadingMore(false)
     }
+  }
+
+  function target(e) {
+    return e.campaignId || e.enquiryId || e.targetUid || '—'
   }
 
   return (
@@ -64,18 +69,22 @@ export default function ActivityPage() {
                   <th className="text-left p-4 text-sm font-semibold text-gray-600">Action</th>
                   <th className="text-left p-4 text-sm font-semibold text-gray-600">Actor</th>
                   <th className="text-left p-4 text-sm font-semibold text-gray-600">Target</th>
-                  <th className="text-left p-4 text-sm font-semibold text-gray-600">Detail</th>
+                  <th className="text-left p-4 text-sm font-semibold text-gray-600">Outcome</th>
                 </tr>
               </thead>
               <tbody>
                 {entries.map((e) => (
                   <tr key={e.id} className="border-b border-gray-50 hover:bg-gray-50">
-                    <td className="p-4 text-sm text-gray-500 whitespace-nowrap">{formatTs(e.at)}</td>
-                    <td className="p-4"><span className="px-3 py-1 rounded-full text-xs font-semibold bg-blue-50 text-blue-700">{e.action}</span></td>
+                    <td className="p-4 text-sm text-gray-500 whitespace-nowrap">{formatTs(e.createdAt)}</td>
+                    <td className="p-4">
+                      <span className="px-3 py-1 rounded-full text-xs font-semibold bg-blue-50 text-blue-700">
+                        {e.action}
+                      </span>
+                    </td>
                     <td className="p-4 text-sm text-gray-600 font-mono text-xs">{e.actorUid}</td>
-                    <td className="p-4 text-sm text-gray-600 font-mono text-xs">{e.target}</td>
-                    <td className="p-4 text-xs text-gray-500 max-w-xs">
-                      {e.detail ? <code>{JSON.stringify(e.detail)}</code> : '—'}
+                    <td className="p-4 text-sm text-gray-600 font-mono text-xs">{target(e)}</td>
+                    <td className="p-4 text-xs text-gray-500">
+                      {e.status || e.kind || '—'}
                     </td>
                   </tr>
                 ))}

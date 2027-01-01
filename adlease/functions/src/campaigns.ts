@@ -158,6 +158,7 @@ export const listCampaigns = onCall(async (request) => {
         thumbnailUrl: data.thumbnailUrl,
         durationSeconds: data.durationSeconds,
         description: data.description ?? "",
+        moderationReason: data.moderationReason ?? "",
         startAt: data.startAt?.toDate?.()?.toISOString?.() ?? null,
         endAt: data.endAt?.toDate?.()?.toISOString?.() ?? null,
         impressionCount: data.impressionCount ?? 0,
@@ -176,6 +177,9 @@ export const moderateCampaign = onCall(async (request) => {
   if (decision !== "approve" && decision !== "reject") {
     throw new HttpsError("invalid-argument", "decision must be approve or reject.");
   }
+  const moderationReason = optionalText(
+    request.data?.moderationReason, "moderationReason", 500,
+  );
   const ref = db().collection("campaigns").doc(id);
   const snap = await ref.get();
   if (!snap.exists) throw new HttpsError("not-found", "Campaign not found.");
@@ -185,9 +189,21 @@ export const moderateCampaign = onCall(async (request) => {
       "Only campaigns pending review can be moderated.",
     );
   }
+  if (decision === "reject" && !moderationReason) {
+    throw new HttpsError(
+      "invalid-argument",
+      "A reason is required when rejecting a campaign.",
+    );
+  }
   const status = decision === "approve" ? "active" : "rejected";
   await ref.set(
-    { status, moderatedBy: auth.uid, moderatedAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() },
+    {
+      status,
+      moderatedBy: auth.uid,
+      moderatedAt: FieldValue.serverTimestamp(),
+      moderationReason,
+      updatedAt: FieldValue.serverTimestamp(),
+    },
     { merge: true },
   );
   await db().collection("adminAudit").add({

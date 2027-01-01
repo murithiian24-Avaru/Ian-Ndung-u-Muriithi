@@ -31,10 +31,11 @@ class _BusinessEnquiryScreenState extends State<BusinessEnquiryScreen> {
 
   bool get _isAdvertiser => widget.kind == BusinessEnquiryKind.advertiser;
 
+  // Values must match PARTNERSHIP_TYPES in functions/src/growth.ts.
   static const _partnershipTypes = <String, String>{
     'device_financing': 'Device financing',
-    'retail_distribution': 'Retail distribution',
-    'telecom_bundling': 'Telecom bundling',
+    'distribution': 'Distribution / retail',
+    'content': 'Content partnership',
     'other': 'Other',
   };
 

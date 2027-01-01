@@ -93,6 +93,7 @@ test("advertiser and partner enquiries are received and deduped", async () => {
   const email = `adv-${Date.now()}@example.test`;
   const enquiry = await call<{ status: string }>("submitAdvertiserEnquiry", {
     companyName: "Acme Ads", contactName: "Jane", email,
+    phone: "+254700000000", message: "Video campaign for launch.",
   });
   assert.equal(enquiry.data.status, "received");
   const repeat = await call<{ status: string }>("submitAdvertiserEnquiry", {
@@ -141,6 +142,7 @@ test("admin can list waitlist/enquiries and transition enquiry status", async ()
   await call("joinWaitlist", { fullName: "Listed", email: wlEmail, interest: "advertiser" });
   const enq = await call("submitAdvertiserEnquiry", {
     companyName: "Listable Co", contactName: "Lee", email: advEmail,
+    phone: "+254700000000",
   });
   assert.ok(enq.data);
 
@@ -150,10 +152,11 @@ test("admin can list waitlist/enquiries and transition enquiry status", async ()
   const wl = await call<{ entries: { email: string }[] }>("adminListWaitlist");
   assert.ok(wl.data.entries.some((e) => e.email === wlEmail));
 
-  const list = await call<{ enquiries: { id: string; email: string }[] }>(
+  const list = await call<{ enquiries: { id: string; email: string; phone?: string }[] }>(
     "adminListEnquiries", { kind: "advertiser" });
   const row = list.data.enquiries.find((e) => e.email === advEmail);
   assert.ok(row);
+  assert.equal(row!.phone, "+254700000000");
   const upd = await call<{ status: string }>("adminUpdateEnquiryStatus", {
     kind: "advertiser", id: row!.id, status: "contacted",
   });
@@ -180,6 +183,11 @@ test("campaign moderation workflow and schedule window are enforced", async () =
 
   await assert.rejects(
     call("moderateCampaign", { id, decision: "maybe" }),
+    (e) => functionsError(e, "functions/invalid-argument"),
+  );
+  // Rejection requires a moderator-visible reason.
+  await assert.rejects(
+    call("moderateCampaign", { id, decision: "reject" }),
     (e) => functionsError(e, "functions/invalid-argument"),
   );
   const approved = await call<{ status: string }>("moderateCampaign", {

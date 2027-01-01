@@ -108,6 +108,18 @@ class WelcomeScreen extends StatelessWidget {
                             ),
                           ),
                         ).animate().fadeIn(delay: 1100.ms),
+                        TextButton(
+                          onPressed: () {
+                            Navigator.pushNamed(context, AppRoutes.waitlist);
+                          },
+                          child: Text(
+                            'Just curious? Join the early-access waitlist',
+                            style: GoogleFonts.poppins(
+                              color: Colors.white.withValues(alpha: 0.75),
+                              fontSize: 13,
+                            ),
+                          ),
+                        ).animate().fadeIn(delay: 1200.ms),
                         const SizedBox(height: 32),
                       ],
                     ),

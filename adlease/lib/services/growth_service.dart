@@ -45,9 +45,8 @@ class GrowthService {
     'companyName': companyName,
     'contactName': contactName,
     'email': email,
-    if (phoneNumber != null && phoneNumber.isNotEmpty)
-      'phoneNumber': phoneNumber,
-    if (notes != null && notes.isNotEmpty) 'notes': notes,
+    if (phoneNumber != null && phoneNumber.isNotEmpty) 'phone': phoneNumber,
+    if (notes != null && notes.isNotEmpty) 'message': notes,
   });
 
   Future<String> submitPartnerEnquiry({
@@ -62,9 +61,8 @@ class GrowthService {
     'contactName': contactName,
     'email': email,
     'partnershipType': partnershipType,
-    if (phoneNumber != null && phoneNumber.isNotEmpty)
-      'phoneNumber': phoneNumber,
-    if (notes != null && notes.isNotEmpty) 'notes': notes,
+    if (phoneNumber != null && phoneNumber.isNotEmpty) 'phone': phoneNumber,
+    if (notes != null && notes.isNotEmpty) 'message': notes,
   });
 
   String _functionsMessage(FirebaseFunctionsException e) {

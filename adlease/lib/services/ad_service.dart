@@ -26,7 +26,19 @@ class AdService {
             .collection('campaigns')
             .where('status', isEqualTo: 'active')
             .get();
-        return snap.docs.map(_adFromCampaign).toList();
+        // A scheduled campaign is only servable inside its window; the server
+        // enforces the same rule when an impression is recorded.
+        final now = DateTime.now();
+        return snap.docs
+            .where((d) {
+              final startAt = (d.data()['startAt'] as Timestamp?)?.toDate();
+              final endAt = (d.data()['endAt'] as Timestamp?)?.toDate();
+              if (startAt != null && now.isBefore(startAt)) return false;
+              if (endAt != null && now.isAfter(endAt)) return false;
+              return true;
+            })
+            .map(_adFromCampaign)
+            .toList();
       } on FirebaseException {
         // Backend unreachable or misconfigured: show an empty catalogue,
         // never fabricated ads.
