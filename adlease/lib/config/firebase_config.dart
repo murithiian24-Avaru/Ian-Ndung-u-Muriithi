@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/foundation.dart';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
@@ -23,9 +24,9 @@ import 'package:firebase_core/firebase_core.dart';
 class AdLeaseFirebase {
   AdLeaseFirebase._();
 
-  static const bool useEmulator = bool.fromEnvironment(
-    'ADLEASE_FIREBASE_EMULATOR',
-  );
+  /// Release builds can never use emulators, even if the dart-define is set.
+  static bool get useEmulator =>
+      kDebugMode && const bool.fromEnvironment('ADLEASE_FIREBASE_EMULATOR');
 
   /// True once [ensureInitialized] has confirmed a usable Firebase backend.
   /// Services that can talk to Firestore/Functions consult this so tests and
