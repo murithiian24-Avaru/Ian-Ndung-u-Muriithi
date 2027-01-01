@@ -38,17 +38,18 @@ class _BusinessEnquiryScreenState extends State<BusinessEnquiryScreen> {
     'other': 'Other',
   };
 
-  String get _title => _isAdvertiser ? 'Advertise with AdLease' : 'Partner with Avaru';
+  String get _title =>
+      _isAdvertiser ? 'Advertise with AdLease' : 'Partner with Avaru';
 
   String get _intro => _isAdvertiser
       ? 'AdLease runs non-incentivized video and display campaigns to verified '
-          'users. Every creative is reviewed by our team before it runs, '
-          'schedules are set per campaign, and you receive impression '
-          'reporting. Send an enquiry and our team will contact you to '
-          'set up your first campaign.'
+            'users. Every creative is reviewed by our team before it runs, '
+            'schedules are set per campaign, and you receive impression '
+            'reporting. Send an enquiry and our team will contact you to '
+            'set up your first campaign.'
       : 'Avaru is exploring partnerships in device financing, retail '
-          'distribution and telecom bundling. Tell us about your organization '
-          'and how you would like to work together — our team will follow up.';
+            'distribution and telecom bundling. Tell us about your organization '
+            'and how you would like to work together — our team will follow up.';
 
   @override
   void dispose() {
@@ -109,7 +110,11 @@ class _BusinessEnquiryScreenState extends State<BusinessEnquiryScreen> {
     return Column(
       children: [
         const SizedBox(height: 60),
-        const Icon(Icons.check_circle, color: AdLeaseTheme.successGreen, size: 72),
+        const Icon(
+          Icons.check_circle,
+          color: AdLeaseTheme.successGreen,
+          size: 72,
+        ),
         const SizedBox(height: 20),
         Text(
           'Enquiry received',
@@ -139,7 +144,10 @@ class _BusinessEnquiryScreenState extends State<BusinessEnquiryScreen> {
         children: [
           Text(
             _title,
-            style: GoogleFonts.poppins(fontSize: 22, fontWeight: FontWeight.w600),
+            style: GoogleFonts.poppins(
+              fontSize: 22,
+              fontWeight: FontWeight.w600,
+            ),
           ),
           const SizedBox(height: 8),
           Text(_intro, style: GoogleFonts.poppins(color: Colors.grey)),
@@ -148,7 +156,8 @@ class _BusinessEnquiryScreenState extends State<BusinessEnquiryScreen> {
             controller: _companyController,
             decoration: InputDecoration(
               labelText: _isAdvertiser ? 'Company name' : 'Organization name',
-              prefixIcon: const Icon(Icons.business)),
+              prefixIcon: const Icon(Icons.business),
+            ),
             validator: (v) =>
                 v == null || v.trim().isEmpty ? 'Enter the name' : null,
           ),
@@ -156,7 +165,9 @@ class _BusinessEnquiryScreenState extends State<BusinessEnquiryScreen> {
           TextFormField(
             controller: _contactController,
             decoration: const InputDecoration(
-              labelText: 'Contact person', prefixIcon: Icon(Icons.person)),
+              labelText: 'Contact person',
+              prefixIcon: Icon(Icons.person),
+            ),
             validator: (v) =>
                 v == null || v.trim().isEmpty ? 'Enter a contact name' : null,
           ),
@@ -165,7 +176,9 @@ class _BusinessEnquiryScreenState extends State<BusinessEnquiryScreen> {
             controller: _emailController,
             keyboardType: TextInputType.emailAddress,
             decoration: const InputDecoration(
-              labelText: 'Work email', prefixIcon: Icon(Icons.email)),
+              labelText: 'Work email',
+              prefixIcon: Icon(Icons.email),
+            ),
             validator: (v) {
               if (v == null || !v.contains('@')) return 'Enter a valid email';
               return null;
@@ -176,7 +189,9 @@ class _BusinessEnquiryScreenState extends State<BusinessEnquiryScreen> {
             controller: _phoneController,
             keyboardType: TextInputType.phone,
             decoration: const InputDecoration(
-              labelText: 'Phone (optional)', prefixIcon: Icon(Icons.phone)),
+              labelText: 'Phone (optional)',
+              prefixIcon: Icon(Icons.phone),
+            ),
           ),
           if (!_isAdvertiser) ...[
             const SizedBox(height: 16),
@@ -184,10 +199,12 @@ class _BusinessEnquiryScreenState extends State<BusinessEnquiryScreen> {
               initialValue: _partnershipType,
               decoration: const InputDecoration(
                 labelText: 'Partnership type',
-                prefixIcon: Icon(Icons.handshake)),
+                prefixIcon: Icon(Icons.handshake),
+              ),
               items: _partnershipTypes.entries
-                  .map((e) =>
-                      DropdownMenuItem(value: e.key, child: Text(e.value)))
+                  .map(
+                    (e) => DropdownMenuItem(value: e.key, child: Text(e.value)),
+                  )
                   .toList(),
               onChanged: (v) => setState(() => _partnershipType = v!),
             ),
@@ -208,8 +225,10 @@ class _BusinessEnquiryScreenState extends State<BusinessEnquiryScreen> {
             onPressed: _submitting ? null : _submit,
             child: _submitting
                 ? const SizedBox(
-                    height: 20, width: 20,
-                    child: CircularProgressIndicator(strokeWidth: 2))
+                    height: 20,
+                    width: 20,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
                 : const Text('Send enquiry'),
           ),
         ],

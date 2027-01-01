@@ -71,7 +71,11 @@ class _WaitlistScreenState extends State<WaitlistScreen> {
     return Column(
       children: [
         const SizedBox(height: 60),
-        const Icon(Icons.check_circle, color: AdLeaseTheme.successGreen, size: 72),
+        const Icon(
+          Icons.check_circle,
+          color: AdLeaseTheme.successGreen,
+          size: 72,
+        ),
         const SizedBox(height: 20),
         Text(
           'You are on the waitlist',
@@ -102,7 +106,10 @@ class _WaitlistScreenState extends State<WaitlistScreen> {
         children: [
           Text(
             'Join the waitlist',
-            style: GoogleFonts.poppins(fontSize: 22, fontWeight: FontWeight.w600),
+            style: GoogleFonts.poppins(
+              fontSize: 22,
+              fontWeight: FontWeight.w600,
+            ),
           ),
           const SizedBox(height: 8),
           Text(
@@ -114,7 +121,9 @@ class _WaitlistScreenState extends State<WaitlistScreen> {
           TextFormField(
             controller: _nameController,
             decoration: const InputDecoration(
-              labelText: 'Full name', prefixIcon: Icon(Icons.person)),
+              labelText: 'Full name',
+              prefixIcon: Icon(Icons.person),
+            ),
             validator: (v) =>
                 v == null || v.trim().isEmpty ? 'Enter your name' : null,
           ),
@@ -123,7 +132,9 @@ class _WaitlistScreenState extends State<WaitlistScreen> {
             controller: _emailController,
             keyboardType: TextInputType.emailAddress,
             decoration: const InputDecoration(
-              labelText: 'Email', prefixIcon: Icon(Icons.email)),
+              labelText: 'Email',
+              prefixIcon: Icon(Icons.email),
+            ),
             validator: (v) {
               if (v == null || !v.contains('@')) return 'Enter a valid email';
               return null;
@@ -134,15 +145,21 @@ class _WaitlistScreenState extends State<WaitlistScreen> {
             controller: _phoneController,
             keyboardType: TextInputType.phone,
             decoration: const InputDecoration(
-              labelText: 'Phone (optional)', prefixIcon: Icon(Icons.phone)),
+              labelText: 'Phone (optional)',
+              prefixIcon: Icon(Icons.phone),
+            ),
           ),
           const SizedBox(height: 16),
           DropdownButtonFormField<String>(
             initialValue: _interest,
             decoration: const InputDecoration(
-              labelText: 'I am interested in', prefixIcon: Icon(Icons.interests)),
+              labelText: 'I am interested in',
+              prefixIcon: Icon(Icons.interests),
+            ),
             items: _interests.entries
-                .map((e) => DropdownMenuItem(value: e.key, child: Text(e.value)))
+                .map(
+                  (e) => DropdownMenuItem(value: e.key, child: Text(e.value)),
+                )
                 .toList(),
             onChanged: (v) => setState(() => _interest = v!),
           ),
@@ -151,8 +168,10 @@ class _WaitlistScreenState extends State<WaitlistScreen> {
             onPressed: _submitting ? null : _submit,
             child: _submitting
                 ? const SizedBox(
-                    height: 20, width: 20,
-                    child: CircularProgressIndicator(strokeWidth: 2))
+                    height: 20,
+                    width: 20,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
                 : const Text('Register interest'),
           ),
         ],

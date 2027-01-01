@@ -5,7 +5,7 @@ import 'package:cloud_functions/cloud_functions.dart';
 /// collections stay server-only (Firestore denies direct client access).
 class GrowthService {
   GrowthService({FirebaseFunctions? functions})
-      : _functions = functions ?? FirebaseFunctions.instance;
+    : _functions = functions ?? FirebaseFunctions.instance;
 
   final FirebaseFunctions _functions;
 
@@ -27,14 +27,13 @@ class GrowthService {
     required String email,
     required String interest,
     String? phoneNumber,
-  }) =>
-      _call('joinWaitlist', <String, dynamic>{
-        'fullName': fullName,
-        'email': email,
-        'interest': interest,
-        if (phoneNumber != null && phoneNumber.isNotEmpty)
-          'phoneNumber': phoneNumber,
-      });
+  }) => _call('joinWaitlist', <String, dynamic>{
+    'fullName': fullName,
+    'email': email,
+    'interest': interest,
+    if (phoneNumber != null && phoneNumber.isNotEmpty)
+      'phoneNumber': phoneNumber,
+  });
 
   Future<String> submitAdvertiserEnquiry({
     required String companyName,
@@ -42,15 +41,14 @@ class GrowthService {
     required String email,
     String? phoneNumber,
     String? notes,
-  }) =>
-      _call('submitAdvertiserEnquiry', <String, dynamic>{
-        'companyName': companyName,
-        'contactName': contactName,
-        'email': email,
-        if (phoneNumber != null && phoneNumber.isNotEmpty)
-          'phoneNumber': phoneNumber,
-        if (notes != null && notes.isNotEmpty) 'notes': notes,
-      });
+  }) => _call('submitAdvertiserEnquiry', <String, dynamic>{
+    'companyName': companyName,
+    'contactName': contactName,
+    'email': email,
+    if (phoneNumber != null && phoneNumber.isNotEmpty)
+      'phoneNumber': phoneNumber,
+    if (notes != null && notes.isNotEmpty) 'notes': notes,
+  });
 
   Future<String> submitPartnerEnquiry({
     required String companyName,
@@ -59,16 +57,15 @@ class GrowthService {
     required String partnershipType,
     String? phoneNumber,
     String? notes,
-  }) =>
-      _call('submitPartnerEnquiry', <String, dynamic>{
-        'companyName': companyName,
-        'contactName': contactName,
-        'email': email,
-        'partnershipType': partnershipType,
-        if (phoneNumber != null && phoneNumber.isNotEmpty)
-          'phoneNumber': phoneNumber,
-        if (notes != null && notes.isNotEmpty) 'notes': notes,
-      });
+  }) => _call('submitPartnerEnquiry', <String, dynamic>{
+    'companyName': companyName,
+    'contactName': contactName,
+    'email': email,
+    'partnershipType': partnershipType,
+    if (phoneNumber != null && phoneNumber.isNotEmpty)
+      'phoneNumber': phoneNumber,
+    if (notes != null && notes.isNotEmpty) 'notes': notes,
+  });
 
   String _functionsMessage(FirebaseFunctionsException e) {
     switch (e.code) {
