@@ -1,0 +1,15 @@
+# Release signing configuration for AdLease.
+#
+# Copy this file to android/key.properties (which is git-ignored) and fill in
+# the real values on the machine that performs release builds. Generate the
+# upload keystore once, keep it backed up securely, and never commit it:
+#
+#   keytool -genkey -v -keystore upload-keystore.jks -keyalg RSA \
+#     -keysize 2048 -validity 10000 -alias upload
+#
+# Then enrol the certificate in Play App Signing in the Play Console.
+
+storeFile=upload-keystore.jks
+storePassword=
+keyAlias=upload
+keyPassword=

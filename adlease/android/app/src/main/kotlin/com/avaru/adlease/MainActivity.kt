@@ -1,4 +1,4 @@
-package com.adlease.adlease
+package com.avaru.adlease
 
 import io.flutter.embedding.android.FlutterActivity
 

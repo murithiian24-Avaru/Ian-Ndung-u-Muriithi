@@ -11,3 +11,8 @@ GeneratedPluginRegistrant.java
 key.properties
 **/*.keystore
 **/*.jks
+
+# Firebase project config is generated per environment by flutterfire
+# configure / the Firebase console and is not committed.
+**/google-services.json
+**/GoogleService-Info.plist
