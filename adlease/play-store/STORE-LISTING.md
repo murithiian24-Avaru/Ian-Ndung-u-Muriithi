@@ -87,7 +87,9 @@ AdLease is operated by Avaru Tech Company Limited.
 - **App access**: Registration is free — provide a demo/reviewer account
   (email + password) in the Play Console "App access" field, plus these
   instructions: "Sign in with the provided account. Protected features are
-  reachable from Home, Ads and Profile tabs."
+  reachable from Home, Ads and Profile tabs. The early-access waitlist is on
+  the welcome screen and under Profile; advertiser/partner enquiry forms are
+  under Profile."
 - **News apps**: No. **COVID apps**: No.
 - **Target audience**: Adults 18+ (business product; not directed at
   children).

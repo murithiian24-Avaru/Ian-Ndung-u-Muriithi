@@ -143,3 +143,39 @@ flutter build appbundle --release
 - No financial features declaration needed — no payments, payouts or credit.
 - New personal developer accounts need a 14-day closed test with 12+ testers
   before production access — plan for it.
+
+## 7. Exact production deployment sequence
+
+Run these in order once the founder has completed `firebase login` and
+approved the Blaze upgrade for `adlease-prod`:
+
+```bash
+# 1. Authenticate + select the production project (Blaze approved).
+node functions/node_modules/firebase-tools/lib/bin/firebase.js login
+firebase use adlease-prod            # or create it in the Console first
+
+# 2. Enable in the Console: Authentication -> Email/Password; Firestore
+#    (choose region, e.g. europe-west1 - record it); Hosting.
+
+# 3. Register the Android app com.avaru.adlease; download
+#    google-services.json -> adlease/android/app/google-services.json.
+
+# 4. Build + deploy backend.
+cd functions && npm ci && npm run build && cd ..
+cd admin-dashboard && npm ci && npm run build && cd ..
+firebase deploy --only firestore,functions,hosting --project adlease-prod
+
+# 5. Bootstrap the first admin (ADC on the operator machine).
+cd functions && node scripts/set-admin.mjs --project adlease-prod --email <admin-email>
+```
+
+Post-deploy verification (all must be checked live, not assumed):
+
+- `curl -I https://adlease-prod.web.app` -> 200 + security headers.
+- `.../privacy.html`, `/terms.html`, `/support.html` -> 200.
+- Dashboard sign-in with the provisioned admin -> all sections load.
+- joinWaitlist + submitAdvertiserEnquiry + submitPartnerEnquiry -> records
+  appear under Growth & Enquiries.
+- A non-admin call to adminListUsers -> permission-denied.
+- recordAdImpression for a non-active account -> failed-precondition.
+- A fresh user registers, verifies email, profile initializes.
