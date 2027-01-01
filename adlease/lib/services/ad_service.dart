@@ -1,7 +1,10 @@
 import 'dart:convert';
 
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:cloud_functions/cloud_functions.dart';
 import 'package:crypto/crypto.dart';
 import 'package:uuid/uuid.dart';
+import 'package:adlease/config/firebase_config.dart';
 import 'package:adlease/models/ad_model.dart';
 import 'package:adlease/services/storage_service.dart';
 
@@ -15,6 +18,21 @@ class AdService {
   static const double rewardPerAd = 2.50;
 
   Future<List<AdModel>> getAvailableAds() async {
+    // With a live backend the catalogue comes from Firestore: only campaigns
+    // an admin marked active are readable, and the rules enforce that too.
+    if (AdLeaseFirebase.ready) {
+      try {
+        final snap = await FirebaseFirestore.instance
+            .collection('campaigns')
+            .where('status', isEqualTo: 'active')
+            .get();
+        return snap.docs.map(_adFromCampaign).toList();
+      } on FirebaseException {
+        // Backend unreachable or misconfigured: show an empty catalogue,
+        // never fabricated ads.
+        return [];
+      }
+    }
     final data = await _storage.getString(_adsKey);
     if (data != null) {
       final list = List<Map<String, dynamic>>.from(jsonDecode(data));
@@ -41,7 +59,8 @@ class AdService {
         videoUrl: 'https://example.com/sample-ads/sample-ad-$n.mp4',
         thumbnailUrl: '',
         durationSeconds: 60,
-        rewardAmount: rewardPerAd,
+        // Ads never carry a reward (watch-to-earn is disabled).
+        rewardAmount: 0,
         createdAt: DateTime.now(),
         expiresAt: DateTime.now().add(const Duration(days: 30)),
       );
@@ -77,8 +96,29 @@ class AdService {
     String adId,
     DateTime timestamp,
   ) {
-    final data = '$userId:$adId:${timestamp.toIso8601String()}:adlease_secret';
+    // Local integrity tag only — the server-side impression record is
+    // authoritative, so no secret material belongs in this client hash.
+    final data = '$userId:$adId:${timestamp.toIso8601String()}';
     return sha256.convert(utf8.encode(data)).toString();
+  }
+
+  static AdModel _adFromCampaign(
+    QueryDocumentSnapshot<Map<String, dynamic>> doc,
+  ) {
+    final data = doc.data();
+    final createdAt = data['createdAt'];
+    return AdModel(
+      id: doc.id,
+      title: (data['name'] as String?) ?? 'Advertisement',
+      advertiserName: (data['advertiserName'] as String?) ?? '',
+      videoUrl: (data['mediaUrl'] as String?) ?? '',
+      thumbnailUrl: (data['thumbnailUrl'] as String?) ?? '',
+      durationSeconds: (data['durationSeconds'] as num?)?.toInt() ?? 60,
+      // Ads never carry a reward (watch-to-earn is disabled).
+      rewardAmount: 0,
+      createdAt: createdAt is Timestamp ? createdAt.toDate() : DateTime.now(),
+      expiresAt: DateTime.now().add(const Duration(days: 30)),
+    );
   }
 
   Future<AdViewRecord> recordAdView({
@@ -87,10 +127,16 @@ class AdService {
     required bool completedFully,
     required String deviceId,
   }) async {
-    // Enforce the daily limit at the point the reward is recorded, not only
-    // before an ad starts, so a second claim cannot exceed maxAdsPerDay.
-    // (Still based on the device clock; a server must enforce this for real.)
-    if (completedFully && !await canWatchAd(userId)) {
+    if (AdLeaseFirebase.ready) {
+      // The server validates the campaign, the account status and the daily
+      // cap — the client check below is only a fast UX path.
+      await FirebaseFunctions.instance.httpsCallable('recordAdImpression').call(
+        <String, dynamic>{'campaignId': adId, 'completedFully': completedFully},
+      );
+    } else if (completedFully && !await canWatchAd(userId)) {
+      // Enforce the daily limit at the point the view is recorded, not only
+      // before an ad starts, so a second claim cannot exceed maxAdsPerDay.
+      // (Still based on the device clock; the server enforces this for real.)
       throw StateError('Daily ad limit reached');
     }
 
@@ -101,7 +147,9 @@ class AdService {
       adId: adId,
       viewedAt: now,
       completedFully: completedFully,
-      rewardEarned: completedFully ? rewardPerAd : 0,
+      // Ad views never earn anything (watch-to-earn is disabled). The field is
+      // kept for storage compatibility but is always zero.
+      rewardEarned: 0,
       deviceId: deviceId,
       verificationHash: _generateVerificationHash(userId, adId, now),
     );
@@ -129,7 +177,7 @@ class AdService {
       ..sort((a, b) => b.viewedAt.compareTo(a.viewedAt));
   }
 
-  Future<DateTime?> getNextRewardTime(String userId) async {
+  Future<DateTime?> getNextViewTime(String userId) async {
     final records = await _getViewRecords();
     final today = DateTime.now();
     final todayRecords =

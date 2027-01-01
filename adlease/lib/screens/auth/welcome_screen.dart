@@ -64,7 +64,7 @@ class WelcomeScreen extends StatelessWidget {
                         ).animate().fadeIn(delay: 300.ms).slideY(begin: 0.2),
                         const SizedBox(height: 16),
                         Text(
-                          'The smart way to own your dream phone.\nWatch ads, earn rewards, and own it!',
+                          'Avaru\'s advertising platform.\nSee offers and products from real advertisers.',
                           textAlign: TextAlign.center,
                           style: GoogleFonts.poppins(
                             fontSize: 16,
@@ -75,17 +75,17 @@ class WelcomeScreen extends StatelessWidget {
                         const SizedBox(height: 48),
                         _buildFeatureRow(
                           Icons.play_circle_outline,
-                          'Watch short ads daily',
+                          'Watch sponsored ads',
                         ).animate().fadeIn(delay: 700.ms).slideX(begin: -0.2),
                         const SizedBox(height: 16),
                         _buildFeatureRow(
-                          Icons.account_balance_wallet_outlined,
-                          'Earn real money rewards',
+                          Icons.campaign_outlined,
+                          'Discover advertisers and offers',
                         ).animate().fadeIn(delay: 800.ms).slideX(begin: -0.2),
                         const SizedBox(height: 16),
                         _buildFeatureRow(
-                          Icons.smartphone,
-                          'Own your phone over time',
+                          Icons.lock_outline,
+                          'Your data stays private',
                         ).animate().fadeIn(delay: 900.ms).slideX(begin: -0.2),
                         const Spacer(flex: 3),
                         GradientButton(

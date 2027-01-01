@@ -21,7 +21,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final _phoneController = TextEditingController();
   final _passwordController = TextEditingController();
   final _confirmPasswordController = TextEditingController();
-  final _referralController = TextEditingController();
   String _selectedCountry = 'Kenya';
 
   final List<String> _countries = [
@@ -47,7 +46,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
     _phoneController.dispose();
     _passwordController.dispose();
     _confirmPasswordController.dispose();
-    _referralController.dispose();
     super.dispose();
   }
 
@@ -61,15 +59,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
       fullName: _nameController.text.trim(),
       phoneNumber: _phoneController.text.trim(),
       country: _selectedCountry,
-      referralCode: _referralController.text.trim().isNotEmpty
-          ? _referralController.text.trim()
-          : null,
     );
 
     if (success && mounted) {
       Navigator.pushNamedAndRemoveUntil(
         context,
-        AppRoutes.main,
+        AppRoutes.verifyEmail,
         (route) => false,
       );
     } else if (mounted && auth.error != null) {
@@ -109,7 +104,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  'Start your phone ownership journey',
+                  'Create your AdLease account',
                   style: GoogleFonts.poppins(fontSize: 16, color: Colors.grey),
                 ),
                 const SizedBox(height: 32),
@@ -207,13 +202,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     }
                     return null;
                   },
-                ),
-                const SizedBox(height: 16),
-                CustomTextField(
-                  controller: _referralController,
-                  label: 'Referral Code (Optional)',
-                  hint: 'Enter referral code',
-                  prefixIcon: Icons.card_giftcard_outlined,
                 ),
                 const SizedBox(height: 32),
                 Consumer<AuthProvider>(

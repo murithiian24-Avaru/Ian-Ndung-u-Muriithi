@@ -8,14 +8,14 @@ class AdProvider extends ChangeNotifier {
   List<AdViewRecord> _viewHistory = [];
   int _adsWatchedToday = 0;
   int _adsRemainingToday = 3;
-  DateTime? _nextRewardTime;
+  DateTime? _nextViewTime;
   bool _isLoading = false;
 
   List<AdModel> get availableAds => _availableAds;
   List<AdViewRecord> get viewHistory => _viewHistory;
   int get adsWatchedToday => _adsWatchedToday;
   int get adsRemainingToday => _adsRemainingToday;
-  DateTime? get nextRewardTime => _nextRewardTime;
+  DateTime? get nextViewTime => _nextViewTime;
   bool get isLoading => _isLoading;
   bool get canWatchAd => _adsRemainingToday > 0;
 
@@ -27,7 +27,7 @@ class AdProvider extends ChangeNotifier {
     _adsWatchedToday = await _adService.getAdsWatchedToday(userId);
     _adsRemainingToday = await _adService.getRemainingAdsToday(userId);
     _viewHistory = await _adService.getUserViewHistory(userId);
-    _nextRewardTime = await _adService.getNextRewardTime(userId);
+    _nextViewTime = await _adService.getNextViewTime(userId);
 
     _isLoading = false;
     notifyListeners();
@@ -50,7 +50,7 @@ class AdProvider extends ChangeNotifier {
       _adsWatchedToday = await _adService.getAdsWatchedToday(userId);
       _adsRemainingToday = await _adService.getRemainingAdsToday(userId);
       _viewHistory = await _adService.getUserViewHistory(userId);
-      _nextRewardTime = await _adService.getNextRewardTime(userId);
+      _nextViewTime = await _adService.getNextViewTime(userId);
 
       notifyListeners();
       return record;

@@ -19,8 +19,10 @@ import 'package:adlease/providers/ownership_provider.dart';
 import 'package:adlease/providers/theme_provider.dart';
 import 'package:adlease/providers/wallet_provider.dart';
 import 'package:adlease/services/ad_reward_service.dart';
-import 'package:adlease/services/auth_service.dart';
+import 'package:adlease/services/identity_service.dart';
 import 'package:adlease/services/ownership_service.dart';
+
+import 'fake_identity_service.dart';
 
 /// Phone sizes in logical pixels (what Flutter lays out against).
 class PhoneSize {
@@ -117,7 +119,9 @@ Directory? _materialFontsDir() {
 
 /// Providers with demo data already loaded, as the app has after login.
 class TestProviders {
-  final auth = AuthProvider();
+  TestProviders({IdentityService? identity})
+    : auth = AuthProvider(identity: identity);
+  final AuthProvider auth;
   final theme = ThemeProvider();
   final locale = LocaleProvider();
   final ads = AdProvider();
@@ -134,13 +138,18 @@ Future<TestProviders> seedDemoData({
   String fullName = 'Wanjiku Muthoni-Kamau',
 }) async {
   SharedPreferences.setMockInitialValues({});
-  final user = await AuthService().signUp(
+  final identity = FakeIdentityService();
+  final p = TestProviders(identity: identity);
+  await p.auth.signUp(
     email: 'demo@example.com',
     password: 'Password123!',
     fullName: fullName,
     phoneNumber: '+254700000000',
     country: 'Kenya',
   );
+  identity.markVerified();
+  await p.auth.completeVerification();
+  final user = p.auth.user!;
   if (withPhone) {
     final phones = await OwnershipService().getAvailablePhones();
     await OwnershipService().selectPhone(userId: user.uid, phone: phones.first);
@@ -152,8 +161,9 @@ Future<TestProviders> seedDemoData({
       );
     }
   }
-  final p = TestProviders();
-  await p.auth.checkAuthState();
+  // No checkAuthState() here: it exercises the real Firebase initialization
+  // path, which cannot run inside the widget-test fake-async zone. The user
+  // seeded above is exactly what checkAuthState would produce.
   await p.ownership.loadOwnership(user.uid);
   await p.ads.loadAds(user.uid);
   await p.wallet.loadWallet(user.uid);

@@ -5,8 +5,6 @@ import 'package:adlease/config/routes.dart';
 import 'package:adlease/config/theme.dart';
 import 'package:adlease/providers/ad_provider.dart';
 import 'package:adlease/models/ad_model.dart';
-import 'package:adlease/services/ad_service.dart';
-import 'package:adlease/utils/currency.dart';
 
 class AdsScreen extends StatelessWidget {
   const AdsScreen({super.key});
@@ -29,7 +27,7 @@ class AdsScreen extends StatelessWidget {
                 ),
               ),
               Text(
-                'Earn rewards by watching advertisements',
+                'Sponsored advertisements from AdLease advertisers',
                 style: GoogleFonts.poppins(fontSize: 14, color: Colors.grey),
               ),
               const SizedBox(height: 24),
@@ -78,8 +76,8 @@ class AdsScreen extends StatelessWidget {
                 color: Colors.white.withValues(alpha: 0.3),
               ),
               _buildStatColumn(
-                formatKsh(AdService.rewardPerAd),
-                'Per Ad\nReward',
+                '${adProvider.availableAds.length}',
+                'Sponsored\nAds',
               ),
             ],
           ),
@@ -131,11 +129,7 @@ class AdsScreen extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 12),
-            if (adProvider.canWatchAd)
-              ...adProvider.availableAds
-                  .take(3)
-                  .map((ad) => _buildAdCard(context, ad, isDark))
-            else
+            if (!adProvider.canWatchAd)
               Container(
                 width: double.infinity,
                 padding: const EdgeInsets.all(24),
@@ -168,7 +162,46 @@ class AdsScreen extends StatelessWidget {
                     ),
                   ],
                 ),
-              ),
+              )
+            else if (adProvider.availableAds.isEmpty)
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(24),
+                decoration: BoxDecoration(
+                  color: isDark ? const Color(0xFF1E1E2E) : Colors.white,
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: Column(
+                  children: [
+                    Icon(
+                      Icons.campaign_outlined,
+                      size: 48,
+                      color: Colors.grey.shade400,
+                    ),
+                    const SizedBox(height: 12),
+                    Text(
+                      'No sponsored ads right now',
+                      style: GoogleFonts.poppins(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      'New campaigns from AdLease advertisers will appear here.',
+                      textAlign: TextAlign.center,
+                      style: GoogleFonts.poppins(
+                        fontSize: 14,
+                        color: Colors.grey,
+                      ),
+                    ),
+                  ],
+                ),
+              )
+            else
+              ...adProvider.availableAds
+                  .take(3)
+                  .map((ad) => _buildAdCard(context, ad, isDark)),
           ],
         );
       },
@@ -222,7 +255,7 @@ class AdsScreen extends StatelessWidget {
                   style: GoogleFonts.poppins(fontSize: 12, color: Colors.grey),
                 ),
                 Text(
-                  '${ad.durationSeconds}s • ${formatKsh(ad.rewardAmount)} reward',
+                  '${ad.durationSeconds}s • Sponsored',
                   style: GoogleFonts.poppins(
                     fontSize: 12,
                     color: AdLeaseTheme.successGreen,
@@ -233,7 +266,8 @@ class AdsScreen extends StatelessWidget {
             ),
           ),
           GestureDetector(
-            onTap: () => Navigator.pushNamed(context, AppRoutes.watchAd),
+            onTap: () =>
+                Navigator.pushNamed(context, AppRoutes.watchAd, arguments: ad),
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
               decoration: BoxDecoration(
@@ -303,7 +337,7 @@ class AdsScreen extends StatelessWidget {
                         ),
                         const SizedBox(width: 8),
                         Text(
-                          '+${formatKsh(record.rewardEarned)}',
+                          'Viewed',
                           style: GoogleFonts.poppins(
                             fontSize: 13,
                             fontWeight: FontWeight.w600,

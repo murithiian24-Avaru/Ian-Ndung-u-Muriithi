@@ -13,6 +13,10 @@ class UserModel {
   final DateTime lastLoginAt;
   final bool isVerified;
   final bool isActive;
+  // Server-side account state from the backend profile. These are never
+  // writable by the client.
+  final String accountStatus;
+  final String verificationStatus;
 
   UserModel({
     required this.uid,
@@ -29,6 +33,8 @@ class UserModel {
     required this.lastLoginAt,
     this.isVerified = false,
     this.isActive = true,
+    this.accountStatus = 'pending',
+    this.verificationStatus = 'not_started',
   });
 
   Map<String, dynamic> toMap() {
@@ -47,6 +53,8 @@ class UserModel {
       'lastLoginAt': lastLoginAt.toIso8601String(),
       'isVerified': isVerified,
       'isActive': isActive,
+      'accountStatus': accountStatus,
+      'verificationStatus': verificationStatus,
     };
   }
 
@@ -70,6 +78,8 @@ class UserModel {
       ),
       isVerified: map['isVerified'] ?? false,
       isActive: map['isActive'] ?? true,
+      accountStatus: map['accountStatus'] ?? 'pending',
+      verificationStatus: map['verificationStatus'] ?? 'not_started',
     );
   }
 
@@ -88,6 +98,8 @@ class UserModel {
     DateTime? lastLoginAt,
     bool? isVerified,
     bool? isActive,
+    String? accountStatus,
+    String? verificationStatus,
   }) {
     return UserModel(
       uid: uid ?? this.uid,
@@ -104,6 +116,8 @@ class UserModel {
       lastLoginAt: lastLoginAt ?? this.lastLoginAt,
       isVerified: isVerified ?? this.isVerified,
       isActive: isActive ?? this.isActive,
+      accountStatus: accountStatus ?? this.accountStatus,
+      verificationStatus: verificationStatus ?? this.verificationStatus,
     );
   }
 }

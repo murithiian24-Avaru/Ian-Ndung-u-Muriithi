@@ -33,6 +33,13 @@ void main() {
     tester,
   ) async {
     await loadRealFonts();
+    // Let the engine acknowledge the font registrations in real time so the
+    // system-fonts relayout callback fires while a frame can still run —
+    // otherwise it stays pending and fails test teardown.
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 300)),
+    );
+    await tester.pump();
     final p = await seedDemoData();
     setPhone(tester, PhoneSize.small, 1.6);
     final semantics = tester.ensureSemantics();
@@ -66,9 +73,12 @@ void main() {
         lessThan(tester.getCenter(attribution).dy),
       );
 
-      // Let the splash finish (it moves on to the welcome screen).
+      // Let the splash finish (it moves on to the next screen).
       await tester.pump(const Duration(seconds: 3));
       await tester.pump(const Duration(seconds: 1));
+      // Tear the tree down and flush one more frame.
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump();
     });
     semantics.dispose();
     expect(errors, isEmpty, reason: errors.join('\n'));

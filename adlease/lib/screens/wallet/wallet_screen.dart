@@ -281,7 +281,7 @@ class WalletScreen extends StatelessWidget {
                   style: GoogleFonts.poppins(fontSize: 16, color: Colors.grey),
                 ),
                 Text(
-                  'Watch ads to start earning!',
+                  'Wallet activity will appear here.',
                   style: GoogleFonts.poppins(
                     fontSize: 14,
                     color: Colors.grey.shade500,

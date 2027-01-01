@@ -2,9 +2,11 @@
 // Run with: flutter test
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:adlease/providers/auth_provider.dart';
 import 'package:adlease/services/ad_service.dart';
-import 'package:adlease/services/auth_service.dart';
 import 'package:adlease/services/wallet_service.dart';
+
+import 'helpers/fake_identity_service.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -103,16 +105,52 @@ void main() {
     });
   });
 
-  group('AuthService placeholders (findings H1, H2)', () {
-    test('Google sign-in no longer logs into a demo account', () async {
-      expect(() => AuthService().signInWithGoogle(), throwsA(isA<Exception>()));
+  group('AuthProvider with identity service (findings H1, H2)', () {
+    test('a fresh session is not authenticated', () {
+      final auth = AuthProvider(identity: FakeIdentityService());
+      expect(auth.isAuthenticated, isFalse);
+      expect(auth.needsEmailVerification, isFalse);
     });
 
-    test('password reset does not pretend to send an email', () async {
-      expect(
-        () => AuthService().resetPassword('someone@example.com'),
-        throwsA(isA<Exception>()),
+    test('registration holds the user on the verification gate', () async {
+      final auth = AuthProvider(identity: FakeIdentityService());
+      final ok = await auth.signUp(
+        email: 'new@example.com',
+        password: 'Password123!',
+        fullName: 'New User',
+        phoneNumber: '+254700000000',
+        country: 'Kenya',
       );
+      expect(ok, isTrue);
+      expect(auth.isAuthenticated, isTrue);
+      expect(auth.needsEmailVerification, isTrue);
+    });
+
+    test('verification completes through the backend profile step', () async {
+      final identity = FakeIdentityService();
+      final auth = AuthProvider(identity: identity);
+      await auth.signUp(
+        email: 'new@example.com',
+        password: 'Password123!',
+        fullName: 'New User',
+        phoneNumber: '+254700000000',
+        country: 'Kenya',
+      );
+      identity.markVerified();
+      expect(await auth.completeVerification(), isTrue);
+      expect(auth.needsEmailVerification, isFalse);
+      expect(auth.user!.isActive, isTrue);
+    });
+
+    test('a failed sign-in reports an error without a session', () async {
+      final auth = AuthProvider(identity: FakeIdentityService());
+      final ok = await auth.signIn(
+        email: 'nobody@example.com',
+        password: 'wrong',
+      );
+      expect(ok, isFalse);
+      expect(auth.isAuthenticated, isFalse);
+      expect(auth.error, isNotEmpty);
     });
   });
 }

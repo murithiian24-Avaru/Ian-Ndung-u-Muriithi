@@ -4,6 +4,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import 'package:adlease/config/routes.dart';
 import 'package:adlease/config/theme.dart';
+import 'package:adlease/l10n/app_localizations.dart';
 import 'package:adlease/providers/auth_provider.dart';
 import 'package:adlease/providers/theme_provider.dart';
 import 'package:adlease/providers/locale_provider.dart';
@@ -38,7 +39,11 @@ class _SplashScreenState extends State<SplashScreen> {
     if (!mounted) return;
 
     final auth = context.read<AuthProvider>();
-    if (auth.isAuthenticated) {
+    if (!auth.backendReady) {
+      Navigator.pushReplacementNamed(context, AppRoutes.backendUnavailable);
+    } else if (auth.isAuthenticated && auth.needsEmailVerification) {
+      Navigator.pushReplacementNamed(context, AppRoutes.verifyEmail);
+    } else if (auth.isAuthenticated) {
       Navigator.pushReplacementNamed(context, AppRoutes.main);
     } else {
       Navigator.pushReplacementNamed(context, AppRoutes.welcome);
@@ -102,7 +107,8 @@ class _SplashScreenState extends State<SplashScreen> {
                             .slideY(begin: 0.3, end: 0),
                         const SizedBox(height: 8),
                         Text(
-                          'Watch. Earn. Own.',
+                          AppLocalizations.of(context)?.slogan ??
+                              'Advertising by Avaru.',
                           style: GoogleFonts.poppins(
                             fontSize: 18,
                             fontWeight: FontWeight.w300,

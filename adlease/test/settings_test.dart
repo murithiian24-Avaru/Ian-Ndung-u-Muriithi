@@ -76,17 +76,16 @@ void main() {
   ) async {
     final p = await seedDemoData();
     await _openSettings(tester, p);
-    await tester.scrollUntilVisible(find.text('Reward Alerts'), 200);
+    await tester.scrollUntilVisible(find.text('Ad Reminders'), 200);
 
     expect(
       find.text('AdLease does not send notifications yet.'),
       findsOneWidget,
     );
-    for (final title in [
-      'Push Notifications',
-      'Ad Reminders',
-      'Reward Alerts',
-    ]) {
+    // There are no reward-related notification settings: rewards do not
+    // exist in this product.
+    expect(find.text('Reward Alerts'), findsNothing);
+    for (final title in ['Push Notifications', 'Ad Reminders']) {
       final tile = tester.widget<SwitchListTile>(
         find.widgetWithText(SwitchListTile, title),
       );
@@ -134,10 +133,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 500));
     expect(find.text('1.2.3 (45)'), findsOneWidget);
     expect(find.text('© Avaru Tech Company Limited'), findsOneWidget);
-    expect(
-      find.textContaining('ads and rewards are simulated'),
-      findsOneWidget,
-    );
+    expect(find.textContaining('never earns you money'), findsOneWidget);
     expect(find.bySemanticsLabel('Powered by Avaru'), findsWidgets);
     // Flutter's own licence page is reachable from the dialog.
     expect(find.text('View licenses'), findsOneWidget);

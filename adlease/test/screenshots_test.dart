@@ -7,6 +7,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:adlease/screens/home/main_navigation.dart';
 import 'package:adlease/screens/profile/profile_screen.dart';
@@ -58,9 +59,12 @@ void main() {
 
   setUpAll(loadRealFonts);
   setUp(() {
+    // The harness registers the Poppins family from bundled TTFs; google_fonts
+    // must not fetch over the network inside tests.
+    GoogleFonts.config.allowRuntimeFetching = false;
     PackageInfo.setMockInitialValues(
       appName: 'AdLease',
-      packageName: 'com.adlease.adlease',
+      packageName: 'com.avaru.adlease',
       version: '1.0.0',
       buildNumber: '1',
       buildSignature: '',

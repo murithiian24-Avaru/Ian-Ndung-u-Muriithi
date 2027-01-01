@@ -36,28 +36,10 @@ class _LoginScreenState extends State<LoginScreen> {
     );
 
     if (success && mounted) {
+      final auth = context.read<AuthProvider>();
       Navigator.pushNamedAndRemoveUntil(
         context,
-        AppRoutes.main,
-        (route) => false,
-      );
-    } else if (mounted && auth.error != null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(auth.error!),
-          backgroundColor: AdLeaseTheme.errorRed,
-        ),
-      );
-    }
-  }
-
-  Future<void> _loginWithGoogle() async {
-    final auth = context.read<AuthProvider>();
-    final success = await auth.signInWithGoogle();
-    if (success && mounted) {
-      Navigator.pushNamedAndRemoveUntil(
-        context,
-        AppRoutes.main,
+        auth.needsEmailVerification ? AppRoutes.verifyEmail : AppRoutes.main,
         (route) => false,
       );
     } else if (mounted && auth.error != null) {
@@ -159,33 +141,8 @@ class _LoginScreenState extends State<LoginScreen> {
                     onPressed: _login,
                   ),
                 ),
-                const SizedBox(height: 24),
-                Row(
-                  children: [
-                    const Expanded(child: Divider()),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                      child: Text(
-                        'OR',
-                        style: GoogleFonts.poppins(color: Colors.grey),
-                      ),
-                    ),
-                    const Expanded(child: Divider()),
-                  ],
-                ),
-                const SizedBox(height: 24),
-                SizedBox(
-                  width: double.infinity,
-                  height: 56,
-                  child: OutlinedButton.icon(
-                    onPressed: _loginWithGoogle,
-                    icon: const Icon(Icons.g_mobiledata, size: 28),
-                    label: Text(
-                      'Continue with Google',
-                      style: GoogleFonts.poppins(fontWeight: FontWeight.w500),
-                    ),
-                  ),
-                ),
+                // Google sign-in is not offered: no Google provider is
+                // configured, so the old button was a dead control.
                 const SizedBox(height: 32),
                 Wrap(
                   alignment: WrapAlignment.center,

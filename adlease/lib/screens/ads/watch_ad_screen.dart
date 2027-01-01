@@ -4,16 +4,16 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:adlease/config/theme.dart';
+import 'package:adlease/models/ad_model.dart';
 import 'package:adlease/providers/auth_provider.dart';
 import 'package:adlease/providers/ad_provider.dart';
-import 'package:adlease/providers/ownership_provider.dart';
-import 'package:adlease/config/routes.dart';
-import 'package:adlease/l10n/app_localizations.dart';
-import 'package:adlease/services/ad_reward_service.dart';
-import 'package:adlease/services/ad_service.dart';
-import 'package:adlease/utils/currency.dart';
 import 'package:adlease/widgets/gradient_button.dart';
 
+/// A plain advertisement viewer.
+///
+/// Watching an ad is free and voluntary and is never rewarded: no money,
+/// credit, balance or purchase progress is earned. That is a fixed product
+/// decision (see lib/config/features.dart), not a temporary limitation.
 class WatchAdScreen extends StatefulWidget {
   const WatchAdScreen({super.key});
 
@@ -23,17 +23,16 @@ class WatchAdScreen extends StatefulWidget {
 
 class _WatchAdScreenState extends State<WatchAdScreen>
     with SingleTickerProviderStateMixin, WidgetsBindingObserver {
-  static const int adDuration = 60;
-  int _secondsRemaining = adDuration;
+  // The specific sponsored ad being watched, passed as a route argument from
+  // the ads catalogue. When absent the screen still works, but no impression
+  // is recorded for a campaign that was never selected.
+  AdModel? _ad;
+  int get _adDuration => _ad?.durationSeconds ?? 60;
+  int _secondsRemaining = 60;
   bool _isPlaying = false;
   bool _isCompleted = false;
-  bool _rewardClaimed = false;
-  bool _isClaiming = false;
   Timer? _timer;
-  final AdRewardService _rewards = AdRewardService();
   late AnimationController _pulseController;
-  // ignore: unused_field
-  int _focusCheckCount = 0;
 
   @override
   void initState() {
@@ -46,6 +45,16 @@ class _WatchAdScreenState extends State<WatchAdScreen>
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final args = ModalRoute.of(context)?.settings.arguments;
+    if (args is AdModel && _ad == null) {
+      _ad = args;
+      _secondsRemaining = _adDuration;
+    }
+  }
+
+  @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _timer?.cancel();
@@ -53,9 +62,8 @@ class _WatchAdScreenState extends State<WatchAdScreen>
     super.dispose();
   }
 
-  // The countdown used to keep running while the app was in the background,
-  // so a reward could be earned without watching. If the app leaves the
-  // foreground mid-ad, stop and reset the ad.
+  // If the app leaves the foreground mid-ad, stop and reset the ad so the
+  // "viewed" record is only written for an ad that was actually watched.
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     final leftForeground =
@@ -64,12 +72,12 @@ class _WatchAdScreenState extends State<WatchAdScreen>
       _timer?.cancel();
       setState(() {
         _isPlaying = false;
-        _secondsRemaining = adDuration;
+        _secondsRemaining = _adDuration;
       });
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text(
-            'The ad was stopped because you left the app. Start it again to earn the reward.',
+            'The ad was stopped because you left the app. Start it again to watch it fully.',
           ),
         ),
       );
@@ -79,7 +87,7 @@ class _WatchAdScreenState extends State<WatchAdScreen>
   void _startAd() {
     setState(() {
       _isPlaying = true;
-      _secondsRemaining = adDuration;
+      _secondsRemaining = _adDuration;
     });
 
     _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
@@ -87,67 +95,32 @@ class _WatchAdScreenState extends State<WatchAdScreen>
         setState(() {
           _secondsRemaining--;
         });
-
-        // Anti-cheat: random focus checks
-        if (_secondsRemaining % 15 == 0 && _secondsRemaining > 0) {
-          _focusCheckCount++;
-        }
       } else {
         timer.cancel();
-        setState(() {
-          _isCompleted = true;
-          _isPlaying = false;
-        });
+        _finishAd();
       }
     });
   }
 
-  Future<void> _claimReward() async {
-    // Guard against a double tap claiming the same reward twice.
-    if (_isClaiming || _rewardClaimed || !_isCompleted) return;
+  Future<void> _finishAd() async {
     final user = context.read<AuthProvider>().user;
-    if (user == null) return;
-
-    final adProvider = context.read<AdProvider>();
-    final ownershipProvider = context.read<OwnershipProvider>();
-    final ads = adProvider.availableAds;
-    if (ads.isEmpty) return;
-
-    setState(() => _isClaiming = true);
-    try {
-      // The simulated reward goes to phone-ownership progress ONLY; it is
-      // never added to a cash wallet (no double counting, no "money").
-      final result = await _rewards.claim(
+    final ad = _ad;
+    if (user != null && ad != null) {
+      // Records a "this ad was fully viewed" impression. With the backend live
+      // the record is written server-side; otherwise it stays a local view
+      // history entry. No reward is attached to a view.
+      await context.read<AdProvider>().recordAdView(
         userId: user.uid,
-        adId: ads.first.id,
+        adId: ad.id,
+        completedFully: true,
         deviceId: user.deviceId,
       );
-      await adProvider.loadAds(user.uid);
-      await ownershipProvider.loadOwnership(user.uid);
-      if (!mounted) return;
-
-      switch (result.outcome) {
-        case AdRewardOutcome.credited:
-          setState(() => _rewardClaimed = true);
-        case AdRewardOutcome.noActivePhone:
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(AppLocalizations.of(context)!.choosePhoneFirst),
-              backgroundColor: AdLeaseTheme.errorRed,
-            ),
-          );
-        case AdRewardOutcome.rejected:
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text(
-                'This reward could not be recorded. You may have reached today\'s limit.',
-              ),
-              backgroundColor: AdLeaseTheme.errorRed,
-            ),
-          );
-      }
-    } finally {
-      if (mounted) setState(() => _isClaiming = false);
+    }
+    if (mounted) {
+      setState(() {
+        _isCompleted = true;
+        _isPlaying = false;
+      });
     }
   }
 
@@ -156,7 +129,7 @@ class _WatchAdScreenState extends State<WatchAdScreen>
     return Scaffold(
       appBar: AppBar(
         title: Text(
-          'Watch Ad',
+          'Sponsored Ad',
           style: GoogleFonts.poppins(fontWeight: FontWeight.w600),
         ),
         leading: IconButton(
@@ -184,9 +157,7 @@ class _WatchAdScreenState extends State<WatchAdScreen>
                   double.infinity,
                 ),
               ),
-              child: _rewardClaimed
-                  ? _buildRewardClaimedView()
-                  : _isCompleted
+              child: _isCompleted
                   ? _buildCompletedView()
                   : _isPlaying
                   ? _buildPlayingView()
@@ -199,143 +170,69 @@ class _WatchAdScreenState extends State<WatchAdScreen>
   }
 
   Widget _buildStartView() {
-    final l = AppLocalizations.of(context)!;
-    return Consumer2<AdProvider, OwnershipProvider>(
-      builder: (_, adProvider, ownershipProvider, __) {
-        if (!ownershipProvider.hasActiveOwnership) {
-          // Rewards only count toward a phone, so a phone must be chosen first.
-          return Center(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(
-                  Icons.phone_android,
-                  size: 80,
-                  color: Colors.grey.shade400,
-                ),
-                const SizedBox(height: 24),
-                Text(
-                  l.choosePhoneFirst,
-                  textAlign: TextAlign.center,
-                  style: GoogleFonts.poppins(fontSize: 16, color: Colors.grey),
-                ),
-                const SizedBox(height: 32),
-                GradientButton(
-                  text: l.selectPhone,
-                  icon: Icons.phone_android,
-                  onPressed: () =>
-                      Navigator.pushNamed(context, AppRoutes.selectPhone),
+    return Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        AnimatedBuilder(
+          animation: _pulseController,
+          builder: (_, child) {
+            return Transform.scale(
+              scale: 1.0 + _pulseController.value * 0.1,
+              child: child,
+            );
+          },
+          child: Container(
+            width: 140,
+            height: 140,
+            decoration: BoxDecoration(
+              gradient: AdLeaseTheme.primaryGradient,
+              shape: BoxShape.circle,
+              boxShadow: [
+                BoxShadow(
+                  color: AdLeaseTheme.primaryBlue.withValues(alpha: 0.3),
+                  blurRadius: 20,
+                  offset: const Offset(0, 8),
                 ),
               ],
             ),
-          );
-        }
-
-        if (!adProvider.canWatchAd) {
-          return Center(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(Icons.timer_off, size: 80, color: Colors.grey.shade400),
-                const SizedBox(height: 24),
-                Text(
-                  'Daily Limit Reached',
-                  style: GoogleFonts.poppins(
-                    fontSize: 24,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  'You\'ve watched all 3 ads today.\nCome back tomorrow!',
-                  textAlign: TextAlign.center,
-                  style: GoogleFonts.poppins(fontSize: 16, color: Colors.grey),
-                ),
-                const SizedBox(height: 32),
-                GradientButton(
-                  text: 'Go Back',
-                  onPressed: () => Navigator.pop(context),
-                ),
-              ],
+            child: const Icon(
+              Icons.play_arrow_rounded,
+              size: 80,
+              color: Colors.white,
             ),
-          );
-        }
-
-        return Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            AnimatedBuilder(
-              animation: _pulseController,
-              builder: (_, child) {
-                return Transform.scale(
-                  scale: 1.0 + _pulseController.value * 0.1,
-                  child: child,
-                );
-              },
-              child: Container(
-                width: 140,
-                height: 140,
-                decoration: BoxDecoration(
-                  gradient: AdLeaseTheme.primaryGradient,
-                  shape: BoxShape.circle,
-                  boxShadow: [
-                    BoxShadow(
-                      color: AdLeaseTheme.primaryBlue.withValues(alpha: 0.3),
-                      blurRadius: 20,
-                      offset: const Offset(0, 8),
-                    ),
-                  ],
-                ),
-                child: const Icon(
-                  Icons.play_arrow_rounded,
-                  size: 80,
-                  color: Colors.white,
-                ),
-              ),
-            ),
-            const SizedBox(height: 40),
-            Text(
-              'Ready to Watch?',
-              style: GoogleFonts.poppins(
-                fontSize: 28,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              l.watchSampleAdHint(formatKsh(AdService.rewardPerAd)),
-              textAlign: TextAlign.center,
-              style: GoogleFonts.poppins(fontSize: 16, color: Colors.grey),
-            ),
-            const SizedBox(height: 16),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-              decoration: BoxDecoration(
-                color: AdLeaseTheme.accentGold.withValues(alpha: 0.1),
-                borderRadius: BorderRadius.circular(20),
-              ),
-              child: Text(
-                '${adProvider.adsRemainingToday} ads remaining today',
-                style: GoogleFonts.poppins(
-                  color: AdLeaseTheme.accentGold,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ),
-            const SizedBox(height: 40),
-            GradientButton(
-              text: 'Start Watching',
-              icon: Icons.play_arrow,
-              onPressed: _startAd,
-            ),
-          ],
-        );
-      },
+          ),
+        ),
+        const SizedBox(height: 40),
+        Text(
+          _ad?.title ?? 'Ready to Watch?',
+          textAlign: TextAlign.center,
+          style: GoogleFonts.poppins(fontSize: 28, fontWeight: FontWeight.bold),
+        ),
+        if (_ad != null) ...[
+          const SizedBox(height: 4),
+          Text(
+            'by ${_ad!.advertiserName}',
+            style: GoogleFonts.poppins(fontSize: 14, color: Colors.grey),
+          ),
+        ],
+        const SizedBox(height: 8),
+        Text(
+          'This is a sponsored advertisement. Watching it is voluntary and does not pay or reward you.',
+          textAlign: TextAlign.center,
+          style: GoogleFonts.poppins(fontSize: 16, color: Colors.grey),
+        ),
+        const SizedBox(height: 40),
+        GradientButton(
+          text: 'Start Watching',
+          icon: Icons.play_arrow,
+          onPressed: _startAd,
+        ),
+      ],
     );
   }
 
   Widget _buildPlayingView() {
-    final progress = (adDuration - _secondsRemaining) / adDuration;
+    final progress = (_adDuration - _secondsRemaining) / _adDuration;
     return Column(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
@@ -439,56 +336,12 @@ class _WatchAdScreenState extends State<WatchAdScreen>
         ),
         const SizedBox(height: 32),
         Text(
-          'Ad Completed!',
+          'Thanks for watching',
           style: GoogleFonts.poppins(fontSize: 28, fontWeight: FontWeight.bold),
         ),
         const SizedBox(height: 8),
         Text(
-          '${formatKsh(AdService.rewardPerAd)} · ${AppLocalizations.of(context)!.phoneProgressDemo}',
-          textAlign: TextAlign.center,
-          style: GoogleFonts.poppins(
-            fontSize: 18,
-            color: AdLeaseTheme.successGreen,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-        const SizedBox(height: 40),
-        GradientButton(
-          text: 'Claim Reward',
-          icon: Icons.card_giftcard,
-          isLoading: _isClaiming,
-          onPressed: _isClaiming ? null : _claimReward,
-        ),
-      ],
-    );
-  }
-
-  Widget _buildRewardClaimedView() {
-    return Column(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        Container(
-          width: 120,
-          height: 120,
-          decoration: BoxDecoration(
-            color: AdLeaseTheme.accentGold.withValues(alpha: 0.1),
-            shape: BoxShape.circle,
-          ),
-          child: const Icon(
-            Icons.celebration,
-            size: 80,
-            color: AdLeaseTheme.accentGold,
-          ),
-        ),
-        const SizedBox(height: 32),
-        Text(
-          'Reward Claimed!',
-          style: GoogleFonts.poppins(fontSize: 28, fontWeight: FontWeight.bold),
-        ),
-        const SizedBox(height: 8),
-        Text(
-          AppLocalizations.of(context)!
-              .rewardAddedToPhone(formatKsh(AdService.rewardPerAd)),
+          'The ad was recorded as viewed. No payment or reward is attached to viewing ads.',
           textAlign: TextAlign.center,
           style: GoogleFonts.poppins(fontSize: 16, color: Colors.grey),
         ),
@@ -507,7 +360,7 @@ class _WatchAdScreenState extends State<WatchAdScreen>
           style: GoogleFonts.poppins(fontWeight: FontWeight.w600),
         ),
         content: Text(
-          'If you leave now, you won\'t earn the reward for this ad.',
+          'If you leave now, this view will not be recorded.',
           style: GoogleFonts.poppins(),
         ),
         actions: [

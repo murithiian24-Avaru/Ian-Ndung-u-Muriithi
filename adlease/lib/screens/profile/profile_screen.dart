@@ -3,8 +3,8 @@ import 'package:provider/provider.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:adlease/config/routes.dart';
 import 'package:adlease/config/theme.dart';
+import 'package:adlease/config/features.dart';
 import 'package:adlease/providers/auth_provider.dart';
-import 'package:adlease/providers/ownership_provider.dart';
 import 'package:adlease/screens/settings/settings_screen.dart';
 import 'package:adlease/widgets/powered_by_avaru.dart';
 
@@ -108,8 +108,8 @@ class ProfileScreen extends StatelessWidget {
   }
 
   Widget _buildProfileInfo(BuildContext context, bool isDark) {
-    return Consumer2<AuthProvider, OwnershipProvider>(
-      builder: (_, auth, ownership, __) {
+    return Consumer<AuthProvider>(
+      builder: (_, auth, __) {
         final user = auth.user;
         if (user == null) return const SizedBox.shrink();
 
@@ -131,26 +131,14 @@ class ProfileScreen extends StatelessWidget {
               _buildInfoRow(Icons.phone, 'Phone', user.phoneNumber),
               const Divider(height: 24),
               _buildInfoRow(Icons.public, 'Country', user.country),
-              const Divider(height: 24),
-              _buildInfoRow(
-                Icons.phone_android,
-                'Phone Linked',
-                ownership.currentOwnership?.phoneName ?? 'None',
-              ),
-              const Divider(height: 24),
-              _buildInfoRow(
-                Icons.trending_up,
-                'Ownership Status',
-                ownership.hasActiveOwnership
-                    ? '${ownership.progressPercentage.toStringAsFixed(1)}%'
-                    : 'No active plan',
-              ),
-              const Divider(height: 24),
-              _buildInfoRow(
-                Icons.card_giftcard,
-                'Referral Code',
-                user.referralCode,
-              ),
+              if (AppFeatures.referralEnabled) ...[
+                const Divider(height: 24),
+                _buildInfoRow(
+                  Icons.card_giftcard,
+                  'Referral Code',
+                  user.referralCode,
+                ),
+              ],
             ],
           ),
         );
@@ -214,11 +202,12 @@ class ProfileScreen extends StatelessWidget {
               'Edit Profile',
               () => Navigator.pushNamed(context, AppRoutes.editProfile),
             ),
-            _buildMenuItem(
-              Icons.people,
-              'Referral Program',
-              () => Navigator.pushNamed(context, AppRoutes.referral),
-            ),
+            if (AppFeatures.referralEnabled)
+              _buildMenuItem(
+                Icons.people,
+                'Referral Program',
+                () => Navigator.pushNamed(context, AppRoutes.referral),
+              ),
             _buildMenuItem(
               Icons.settings,
               'Settings',

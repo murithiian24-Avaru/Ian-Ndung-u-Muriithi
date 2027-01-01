@@ -59,12 +59,24 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
 
     final auth = context.read<AuthProvider>();
     if (auth.user != null) {
-      final updatedUser = auth.user!.copyWith(
-        fullName: _nameController.text.trim(),
-        phoneNumber: _phoneController.text.trim(),
-        country: _selectedCountry,
-      );
-      await auth.updateUser(updatedUser);
+      try {
+        await auth.updateUser(
+          fullName: _nameController.text.trim(),
+          phoneNumber: _phoneController.text.trim(),
+          country: _selectedCountry,
+        );
+      } catch (e) {
+        if (mounted) {
+          setState(() => _isSaving = false);
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(e.toString().replaceFirst('Exception: ', '')),
+              backgroundColor: AdLeaseTheme.errorRed,
+            ),
+          );
+        }
+        return;
+      }
     }
 
     setState(() => _isSaving = false);

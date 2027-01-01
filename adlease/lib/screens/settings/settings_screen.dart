@@ -151,7 +151,6 @@ class SettingsScreen extends StatelessWidget {
           ),
           tile('Push Notifications', Icons.notifications),
           tile('Ad Reminders', Icons.alarm),
-          tile('Reward Alerts', Icons.card_giftcard),
         ],
       ),
     );

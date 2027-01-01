@@ -105,7 +105,7 @@ void main() {
     expect(errors, isEmpty, reason: errors.join('\n'));
   });
 
-  testWidgets('dashboard shows all four statistic cards and quick actions', (
+  testWidgets('dashboard shows honest statistics and quick actions', (
     tester,
   ) async {
     final p = await seedDemoData();
@@ -113,17 +113,25 @@ void main() {
     await tester.pumpWidget(buildTestApp(p, home: const HomeScreen()));
     await tester.pump(const Duration(milliseconds: 300));
     for (final title in [
-      'Ads Watched Today',
-      'Ads Remaining',
+      'Ads Viewed Today',
       'Total Views',
-      'Applied to phone',
-      'Ownership Progress',
       'Quick Actions',
-      'Watch Ad',
-      'Refer',
+      'View Ad',
+      'Edit Profile',
     ]) {
       await tester.scrollUntilVisible(find.text(title), 200);
       expect(find.text(title), findsOneWidget, reason: title);
+    }
+    // Reward, earning and ownership elements are gone: viewing ads does not
+    // pay or credit the viewer.
+    for (final gone in [
+      'Ads Remaining',
+      'Applied to phone',
+      'Ownership Progress',
+      'Withdraw',
+      'Refer',
+    ]) {
+      expect(find.text(gone), findsNothing, reason: gone);
     }
   });
 
