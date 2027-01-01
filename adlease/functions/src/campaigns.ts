@@ -15,7 +15,16 @@ type CallableAuth = { uid: string; token: Record<string, unknown> };
 // The cap exists to rate-limit traffic, not to reward viewing: impressions
 // never pay the viewer.
 const MAX_IMPRESSIONS_PER_DAY = 3;
-const VALID_CAMPAIGN_STATUSES = ["draft", "active", "paused", "ended"];
+// draft/pendingReview → active (approved) | rejected; active ↔ paused → ended.
+// Only "active" campaigns are ever readable by customers or served.
+const VALID_CAMPAIGN_STATUSES = [
+  "draft",
+  "pendingReview",
+  "active",
+  "paused",
+  "ended",
+  "rejected",
+];
 
 function requireAuth(request: { auth?: CallableAuth | null }): CallableAuth {
   if (!request.auth) throw new HttpsError("unauthenticated", "Sign-in required.");
@@ -53,6 +62,24 @@ function urlField(value: unknown, name: string): string {
   return trimmed;
 }
 
+function optionalText(value: unknown, name: string, max: number): string {
+  if (value === undefined || value === null || value === "") return "";
+  return textField(value, name, max);
+}
+
+function optionalDate(value: unknown, name: string): Date | null {
+  if (value === undefined || value === null || value === "") return null;
+  const ms = typeof value === "number" ? value : Date.parse(String(value));
+  if (!Number.isFinite(ms)) {
+    throw new HttpsError("invalid-argument", `${name} must be a date.`);
+  }
+  const date = new Date(ms);
+  if (Number.isNaN(date.getTime())) {
+    throw new HttpsError("invalid-argument", `${name} must be a date.`);
+  }
+  return date;
+}
+
 // Campaigns are the advertising unit of the platform. Admins create and
 // manage them; customers only ever see campaigns whose status is "active"
 // (enforced again by Firestore rules, so a client cannot bypass it here).
@@ -69,9 +96,15 @@ export const saveCampaign = onCall(async (request) => {
   const thumbnailUrl = request.data?.thumbnailUrl
     ? urlField(request.data.thumbnailUrl, "thumbnailUrl")
     : "";
+  const description = optionalText(request.data?.description, "description", 1000);
   const durationSeconds = Number(request.data?.durationSeconds);
   if (!Number.isInteger(durationSeconds) || durationSeconds < 1 || durationSeconds > 600) {
     throw new HttpsError("invalid-argument", "durationSeconds must be 1-600.");
+  }
+  const startAt = optionalDate(request.data?.startAt, "startAt");
+  const endAt = optionalDate(request.data?.endAt, "endAt");
+  if (startAt && endAt && endAt.getTime() <= startAt.getTime()) {
+    throw new HttpsError("invalid-argument", "endAt must be after startAt.");
   }
 
   const ref = id
@@ -87,7 +120,10 @@ export const saveCampaign = onCall(async (request) => {
       status,
       mediaUrl,
       thumbnailUrl,
+      description,
       durationSeconds,
+      startAt,
+      endAt,
       updatedAt: FieldValue.serverTimestamp(),
       ...(id ? {} : { createdAt: FieldValue.serverTimestamp(), schemaVersion: 1 }),
     },
@@ -121,11 +157,47 @@ export const listCampaigns = onCall(async (request) => {
         mediaUrl: data.mediaUrl,
         thumbnailUrl: data.thumbnailUrl,
         durationSeconds: data.durationSeconds,
+        description: data.description ?? "",
+        startAt: data.startAt?.toDate?.()?.toISOString?.() ?? null,
+        endAt: data.endAt?.toDate?.()?.toISOString?.() ?? null,
         impressionCount: data.impressionCount ?? 0,
         createdAt: data.createdAt?.toDate?.()?.toISOString?.() ?? null,
       };
     }),
   };
+});
+
+// Moderation: approve a pending campaign (→ active) or reject it. The
+// campaign must be in pendingReview — drafts get submitted, not approved.
+export const moderateCampaign = onCall(async (request) => {
+  const auth = await requireAdmin(request);
+  const id = textField(request.data?.id, "id", 128);
+  const decision = String(request.data?.decision ?? "");
+  if (decision !== "approve" && decision !== "reject") {
+    throw new HttpsError("invalid-argument", "decision must be approve or reject.");
+  }
+  const ref = db().collection("campaigns").doc(id);
+  const snap = await ref.get();
+  if (!snap.exists) throw new HttpsError("not-found", "Campaign not found.");
+  if (snap.get("status") !== "pendingReview") {
+    throw new HttpsError(
+      "failed-precondition",
+      "Only campaigns pending review can be moderated.",
+    );
+  }
+  const status = decision === "approve" ? "active" : "rejected";
+  await ref.set(
+    { status, moderatedBy: auth.uid, moderatedAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() },
+    { merge: true },
+  );
+  await db().collection("adminAudit").add({
+    actorUid: auth.uid,
+    action: `campaign_${decision}`,
+    campaignId: ref.id,
+    status,
+    createdAt: FieldValue.serverTimestamp(),
+  });
+  return { campaignId: ref.id, status };
 });
 
 // Records a completed advertisement view. This is impression bookkeeping for
@@ -156,6 +228,13 @@ export const recordAdImpression = onCall(async (request) => {
   const campaignRef = db().collection("campaigns").doc(campaignId);
   const campaign = await campaignRef.get();
   if (!campaign.exists || campaign.get("status") !== "active") {
+    throw new HttpsError("failed-precondition", "This ad is not currently available.");
+  }
+  // A scheduled campaign is only servable inside its window, if one is set.
+  const now = Date.now();
+  const startAt = campaign.get("startAt")?.toDate?.() as Date | undefined;
+  const endAt = campaign.get("endAt")?.toDate?.() as Date | undefined;
+  if ((startAt && now < startAt.getTime()) || (endAt && now > endAt.getTime())) {
     throw new HttpsError("failed-precondition", "This ad is not currently available.");
   }
 

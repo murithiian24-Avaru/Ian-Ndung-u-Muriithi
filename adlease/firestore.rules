@@ -42,6 +42,12 @@ service cloud.firestore {
     match /advertisers/{id} { allow read, write: if false; }
     match /adminAudit/{id} { allow read, write: if false; }
 
+    // Growth intake and moderation records are server-only: written only by
+    // Cloud Functions, never readable or writable by clients.
+    match /waitlist/{id} { allow read, write: if false; }
+    match /advertiserEnquiries/{id} { allow read, write: if false; }
+    match /partnerEnquiries/{id} { allow read, write: if false; }
+
     match /adSessions/{id} { allow read, write: if false; }
     match /rewardClaims/{id} { allow read, write: if false; }
     match /rewardLedger/{id} { allow read, write: if false; }

@@ -5,7 +5,21 @@ export {
   adminListVerificationCases,
   adminSetUserStatus,
 } from "./admin";
-export { listCampaigns, recordAdImpression, saveCampaign } from "./campaigns";
+export {
+  listCampaigns,
+  moderateCampaign,
+  recordAdImpression,
+  saveCampaign,
+} from "./campaigns";
+export {
+  adminListActivity,
+  adminListEnquiries,
+  adminListWaitlist,
+  adminUpdateEnquiryStatus,
+  joinWaitlist,
+  submitAdvertiserEnquiry,
+  submitPartnerEnquiry,
+} from "./growth";
 import { initializeApp } from "firebase-admin/app";
 import { FieldValue, getFirestore } from "firebase-admin/firestore";
 import { HttpsError, onCall } from "firebase-functions/v2/https";
