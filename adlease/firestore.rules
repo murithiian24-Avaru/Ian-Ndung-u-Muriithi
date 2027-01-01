@@ -28,12 +28,25 @@ service cloud.firestore {
       allow write: if false;
     }
     match /verificationDecisions/{id} { allow read, write: if false; }
+
+    // Advertising campaigns are public catalogue content for signed-in
+    // customers, but only campaigns an admin marked "active" may be read.
+    // All writes go through admin-controlled Cloud Functions.
+    match /campaigns/{id} {
+      allow read: if signedIn() && resource.data.status == 'active';
+      allow write: if false;
+    }
+    // Impressions and advertisers are server-only: clients can neither read
+    // nor write them.
+    match /adImpressions/{id} { allow read, write: if false; }
+    match /advertisers/{id} { allow read, write: if false; }
+    match /adminAudit/{id} { allow read, write: if false; }
+
     match /adSessions/{id} { allow read, write: if false; }
     match /rewardClaims/{id} { allow read, write: if false; }
     match /rewardLedger/{id} { allow read, write: if false; }
     match /wallets/{uid} { allow read, write: if false; }
     match /dailyRewardCounters/{id} { allow read, write: if false; }
-    match /adminAudit/{id} { allow read, write: if false; }
     match /{document=**} { allow read, write: if false; }
   }
 }

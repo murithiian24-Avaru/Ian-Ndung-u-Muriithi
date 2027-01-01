@@ -96,3 +96,18 @@ export function assertLiveReviewerAuthorization(
     throw new HttpsError("permission-denied", "A current reviewer role and refreshed authorization token are required.");
   }
 }
+
+// Administrative operations check the live custom claims on the user record,
+// not only the ID token, so a revoked admin role stops working immediately
+// even before the attacker's token expires.
+export function assertLiveAdminAuthorization(
+  liveClaims: Record<string, unknown> | undefined,
+  token: Record<string, unknown>,
+): void {
+  if (liveClaims?.admin !== true || token.admin !== true) {
+    throw new HttpsError(
+      "permission-denied",
+      "Administrative privileges are required for this operation.",
+    );
+  }
+}

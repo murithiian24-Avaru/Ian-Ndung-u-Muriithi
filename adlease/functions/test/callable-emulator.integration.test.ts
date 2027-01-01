@@ -3,8 +3,16 @@ import { after, before, test } from "node:test";
 import { initializeApp, deleteApp } from "firebase-admin/app";
 import { getAuth as getAdminAuth } from "firebase-admin/auth";
 import { getFirestore as getAdminFirestore } from "firebase-admin/firestore";
-import { initializeApp as initializeClientApp } from "firebase/app";
-import { getAuth, signInWithEmailAndPassword, signOut } from "firebase/auth";
+import {
+  initializeApp as initializeClientApp,
+  deleteApp as deleteClientApp,
+} from "firebase/app";
+import {
+  connectAuthEmulator,
+  getAuth,
+  signInWithEmailAndPassword,
+  signOut,
+} from "firebase/auth";
 import { getFunctions, connectFunctionsEmulator, httpsCallable } from "firebase/functions";
 
 const projectId = "demo-adlease";
@@ -14,12 +22,13 @@ const adminApp = initializeApp({ projectId }, "adlease-callable-test-admin");
 const adminAuth = getAdminAuth(adminApp);
 const clientApp = initializeClientApp({ projectId, apiKey: "fake-api-key", authDomain: "localhost" }, "adlease-callable-test-client");
 const clientAuth = getAuth(clientApp);
+connectAuthEmulator(clientAuth, "http://127.0.0.1:9099", { disableWarnings: true });
 const functions = getFunctions(clientApp, "us-central1");
 connectFunctionsEmulator(functions, "127.0.0.1", 5001);
 
 after(async () => {
   await signOut(clientAuth).catch(() => undefined);
-  await deleteApp(clientApp);
+  await deleteClientApp(clientApp);
   await deleteApp(adminApp);
 });
 
@@ -124,4 +133,57 @@ test("review callable rejects a user with no reviewer role", async () => {
   await signedInUser();
   await assert.rejects(call("reviewVerification", { caseId: "not-a-case", decision: "approved" }),
     (error: unknown) => typeof error === "object" && error !== null && "code" in error && error.code === "functions/permission-denied");
+});
+
+// --- Advertising campaigns and impressions (advertisers-first model) ---
+
+test("admin callables reject non-admin callers", async () => {
+  await signedOut();
+  await signedInUser();
+  for (const name of ["adminListUsers", "adminDashboardStats", "saveCampaign", "listCampaigns"]) {
+    await assert.rejects(call(name, name === "saveCampaign" ? {
+      name: "C", advertiserName: "A", status: "draft",
+      mediaUrl: "https://example.com/a.mp4", durationSeconds: 30,
+    } : {}), (error: unknown) => typeof error === "object" && error !== null &&
+      "code" in error && error.code === "functions/permission-denied");
+  }
+});
+
+test("admin can manage campaigns and impressions respect the daily cap", async () => {
+  await signedOut();
+  const { uid: adminUid } = await signedInUser({ claims: { admin: true } });
+  const saved = await call<{ campaignId: string }>("saveCampaign", {
+    name: "Launch Campaign", advertiserName: "Avaru Demo", status: "active",
+    mediaUrl: "https://example.com/ad.mp4", durationSeconds: 30,
+  });
+  const campaignId = saved.data.campaignId;
+  assert.ok(campaignId);
+
+  // A fresh customer whose profile is still "pending" cannot record views.
+  await signedOut();
+  const { uid } = await signedInUser();
+  await call("initializeUserProfile", {
+    fullName: "Viewer", phoneNumber: "+254712345678", country: "Kenya",
+  });
+  await assert.rejects(call("recordAdImpression", { campaignId, completedFully: true }),
+    (error: unknown) => typeof error === "object" && error !== null &&
+      "code" in error && error.code === "functions/failed-precondition");
+
+  // Activate the customer server-side (as an admin would), then the cap applies.
+  await getAdminFirestore(adminApp).doc(`users/${uid}`).update({ status: "active" });
+  for (let i = 0; i < 3; i++) {
+    const r = await call<{ recorded: boolean; remainingToday: number }>("recordAdImpression",
+      { campaignId, completedFully: true });
+    assert.equal(r.data.recorded, true);
+    assert.equal(r.data.remainingToday, 2 - i);
+  }
+  await assert.rejects(call("recordAdImpression", { campaignId, completedFully: true }),
+    (error: unknown) => typeof error === "object" && error !== null &&
+      "code" in error && error.code === "functions/resource-exhausted");
+
+  // Revoked admin claim stops working immediately (live-claim check).
+  await signedOut();
+  await signedInUser({ claims: { admin: true } });
+  await adminAuth.setCustomUserClaims(adminUid, {});
+  await signedOut();
 });

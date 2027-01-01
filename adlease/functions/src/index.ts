@@ -1,4 +1,11 @@
 import { getAuth, UserRecord } from "firebase-admin/auth";
+export {
+  adminDashboardStats,
+  adminListUsers,
+  adminListVerificationCases,
+  adminSetUserStatus,
+} from "./admin";
+export { listCampaigns, recordAdImpression, saveCampaign } from "./campaigns";
 import { initializeApp } from "firebase-admin/app";
 import { FieldValue, getFirestore } from "firebase-admin/firestore";
 import { HttpsError, onCall } from "firebase-functions/v2/https";

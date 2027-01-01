@@ -181,6 +181,44 @@ test("clients cannot read or mutate any disabled financial or operational record
   }
 });
 
+test("only active campaigns are readable and no client can write them", async () => {
+  await env.withSecurityRulesDisabled(async (context) => {
+    const db = context.firestore();
+    await setDoc(doc(db, "campaigns/live"), {
+      name: "Live", advertiserName: "A", status: "active", mediaUrl: "https://x.test/a.mp4",
+    });
+    await setDoc(doc(db, "campaigns/draft"), {
+      name: "Draft", advertiserName: "A", status: "draft", mediaUrl: "https://x.test/d.mp4",
+    });
+  });
+  const db = env.authenticatedContext("u1").firestore();
+  await assertSucceeds(getDoc(doc(db, "campaigns/live")));
+  await assertFails(getDoc(doc(db, "campaigns/draft")));
+  // A constrained query for active campaigns is the correct read path.
+  await assertSucceeds(
+    getDocs(query(collection(db, "campaigns"), where("status", "==", "active"))),
+  );
+  await assertFails(getDocs(collection(db, "campaigns")));
+  await assertFails(setDoc(doc(db, "campaigns/fake"), { status: "active" }));
+  await assertFails(updateDoc(doc(db, "campaigns/live"), { status: "paused" }));
+  await assertFails(getDoc(doc(db, "campaigns/draft")));
+});
+
+test("impressions, advertisers and unauthenticated campaign reads are denied", async () => {
+  await env.withSecurityRulesDisabled(async (context) => {
+    const db = context.firestore();
+    await setDoc(doc(db, "adImpressions/i1"), { uid: "u1", campaignId: "c1" });
+    await setDoc(doc(db, "advertisers/a1"), { name: "Advertiser" });
+    await setDoc(doc(db, "campaigns/live"), { status: "active" });
+  });
+  const db = env.authenticatedContext("u1").firestore();
+  await assertFails(getDoc(doc(db, "adImpressions/i1")));
+  await assertFails(setDoc(doc(db, "adImpressions/i2"), { uid: "u1" }));
+  await assertFails(getDoc(doc(db, "advertisers/a1")));
+  const anon = env.unauthenticatedContext().firestore();
+  await assertFails(getDoc(doc(anon, "campaigns/live")));
+});
+
 test("profile query must be constrained to the authenticated uid", async () => {
   await env.withSecurityRulesDisabled(async (context) => {
     await setDoc(doc(context.firestore(), "users/u1"), {
