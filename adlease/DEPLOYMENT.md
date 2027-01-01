@@ -65,7 +65,12 @@ Deployed endpoints:
 | recordAdImpression | record an ad view (3/UTC-day cap) | verified email + active account |
 | adminListUsers / adminSetUserStatus | user management | live admin claim |
 | adminListVerificationCases / adminDashboardStats | admin reporting | live admin claim |
-| saveCampaign / listCampaigns | campaign management | live admin claim |
+| saveCampaign / listCampaigns | campaign management (incl. scheduling) | live admin claim |
+| moderateCampaign | approve/reject pendingReview campaigns | live admin claim |
+| joinWaitlist | early-access registration (deduped by email) | none — public |
+| submitAdvertiserEnquiry / submitPartnerEnquiry | commercial intake (deduped by email) | none — public |
+| adminListWaitlist / adminListEnquiries / adminUpdateEnquiryStatus | growth management | live admin claim |
+| adminListActivity | administrative audit log (paginated) | live admin claim |
 
 `startAdSession` and `claimReward` exist only as disabled stubs — they reject
 unconditionally and must stay that way.

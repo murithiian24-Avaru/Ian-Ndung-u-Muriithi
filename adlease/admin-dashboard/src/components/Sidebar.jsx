@@ -1,7 +1,7 @@
 import React from 'react'
 import {
   LayoutDashboard, Users, Megaphone, ShieldCheck,
-  CreditCard, BarChart3, LogOut, Smartphone
+  CreditCard, BarChart3, LogOut, Smartphone, Inbox, ScrollText
 } from 'lucide-react'
 import { WITHDRAWALS_ENABLED } from '../features'
 import { useAuth } from '../AuthContext'
@@ -10,7 +10,9 @@ const allMenuItems = [
   { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { id: 'users', label: 'Users', icon: Users },
   { id: 'campaigns', label: 'Campaigns', icon: Megaphone },
+  { id: 'growth', label: 'Growth & Enquiries', icon: Inbox },
   { id: 'verification', label: 'Verification', icon: ShieldCheck },
+  { id: 'activity', label: 'Activity Log', icon: ScrollText },
   { id: 'withdrawals', label: 'Withdrawals', icon: CreditCard },
   { id: 'analytics', label: 'Analytics', icon: BarChart3 },
 ]

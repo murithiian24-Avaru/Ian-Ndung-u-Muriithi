@@ -202,6 +202,21 @@ class ProfileScreen extends StatelessWidget {
               'Edit Profile',
               () => Navigator.pushNamed(context, AppRoutes.editProfile),
             ),
+            _buildMenuItem(
+              Icons.campaign,
+              'Advertise with AdLease',
+              () => Navigator.pushNamed(context, AppRoutes.advertiserEnquiry),
+            ),
+            _buildMenuItem(
+              Icons.handshake,
+              'Partner with Avaru',
+              () => Navigator.pushNamed(context, AppRoutes.partnerEnquiry),
+            ),
+            _buildMenuItem(
+              Icons.hourglass_top,
+              'Join Early Access Waitlist',
+              () => Navigator.pushNamed(context, AppRoutes.waitlist),
+            ),
             if (AppFeatures.referralEnabled)
               _buildMenuItem(
                 Icons.people,

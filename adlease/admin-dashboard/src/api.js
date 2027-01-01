@@ -16,4 +16,12 @@ export const adminApi = {
   dashboardStats: () => call('adminDashboardStats'),
   listCampaigns: () => call('listCampaigns'),
   saveCampaign: (campaign) => call('saveCampaign', campaign),
+  moderateCampaign: (id, decision, moderationReason) =>
+    call('moderateCampaign', { id, decision, moderationReason }),
+  listWaitlist: () => call('adminListWaitlist'),
+  listEnquiries: (kind) => call('adminListEnquiries', { kind }),
+  updateEnquiryStatus: (kind, id, status) =>
+    call('adminUpdateEnquiryStatus', { kind, id, status }),
+  listActivity: (startAfter) =>
+    call('adminListActivity', startAfter ? { startAfter } : {}),
 }

@@ -8,12 +8,16 @@ import CampaignsPage from './pages/CampaignsPage'
 import VerificationPage from './pages/VerificationPage'
 import AnalyticsPage from './pages/AnalyticsPage'
 import WithdrawalsPage from './pages/WithdrawalsPage'
+import GrowthPage from './pages/GrowthPage'
+import ActivityPage from './pages/ActivityPage'
 import { WITHDRAWALS_ENABLED } from './features'
 
 const pages = {
   dashboard: Dashboard,
   users: UsersPage,
   campaigns: CampaignsPage,
+  growth: GrowthPage,
+  activity: ActivityPage,
   verification: VerificationPage,
   ...(WITHDRAWALS_ENABLED ? { withdrawals: WithdrawalsPage } : {}),
   analytics: AnalyticsPage,

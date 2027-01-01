@@ -13,6 +13,8 @@ import 'package:adlease/screens/ownership/select_phone_screen.dart';
 import 'package:adlease/screens/profile/edit_profile_screen.dart';
 import 'package:adlease/screens/wallet/withdrawal_screen.dart';
 import 'package:adlease/screens/referral/referral_screen.dart';
+import 'package:adlease/screens/growth/waitlist_screen.dart';
+import 'package:adlease/screens/growth/business_enquiry_screen.dart';
 
 class AppRoutes {
   static const String splash = '/';
@@ -28,6 +30,9 @@ class AppRoutes {
   static const String editProfile = '/edit-profile';
   static const String withdrawal = '/withdrawal';
   static const String referral = '/referral';
+  static const String waitlist = '/waitlist';
+  static const String advertiserEnquiry = '/advertiser-enquiry';
+  static const String partnerEnquiry = '/partner-enquiry';
 
   static Map<String, WidgetBuilder> get routes => {
     splash: (_) => const SplashScreen(),
@@ -48,5 +53,10 @@ class AppRoutes {
     if (AppFeatures.ownershipEnabled)
       selectPhone: (_) => const SelectPhoneScreen(),
     if (AppFeatures.referralEnabled) referral: (_) => const ReferralScreen(),
+    waitlist: (_) => const WaitlistScreen(),
+    advertiserEnquiry: (_) =>
+        const BusinessEnquiryScreen(kind: BusinessEnquiryKind.advertiser),
+    partnerEnquiry: (_) =>
+        const BusinessEnquiryScreen(kind: BusinessEnquiryKind.partner),
   };
 }
