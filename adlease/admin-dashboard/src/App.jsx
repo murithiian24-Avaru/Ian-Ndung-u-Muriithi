@@ -1,37 +1,66 @@
 import React, { useState } from 'react'
+import { AuthProvider, useAuth } from './AuthContext'
 import Sidebar from './components/Sidebar'
+import SignInPage from './pages/SignInPage'
 import Dashboard from './pages/Dashboard'
 import UsersPage from './pages/UsersPage'
-import AdvertisersPage from './pages/AdvertisersPage'
-import AdsPage from './pages/AdsPage'
-import WithdrawalsPage from './pages/WithdrawalsPage'
+import CampaignsPage from './pages/CampaignsPage'
+import VerificationPage from './pages/VerificationPage'
 import AnalyticsPage from './pages/AnalyticsPage'
-import FraudPage from './pages/FraudPage'
+import WithdrawalsPage from './pages/WithdrawalsPage'
 import { WITHDRAWALS_ENABLED } from './features'
 
 const pages = {
   dashboard: Dashboard,
   users: UsersPage,
-  advertisers: AdvertisersPage,
-  ads: AdsPage,
+  campaigns: CampaignsPage,
+  verification: VerificationPage,
   ...(WITHDRAWALS_ENABLED ? { withdrawals: WithdrawalsPage } : {}),
   analytics: AnalyticsPage,
-  fraud: FraudPage,
 }
 
-export default function App() {
+function Shell() {
+  const { user, isAdmin, loading } = useAuth()
   const [currentPage, setCurrentPage] = useState('dashboard')
   const PageComponent = pages[currentPage] || Dashboard
+
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-gray-50">
+        <div className="text-gray-500">Loading…</div>
+      </div>
+    )
+  }
+  if (!user) return <SignInPage />
+  if (!isAdmin) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-gray-50 p-6">
+        <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-8 max-w-md text-center">
+          <h2 className="text-xl font-bold text-gray-900 mb-2">No admin access</h2>
+          <p className="text-sm text-gray-600">
+            {user.email} is signed in but does not hold the administrator role.
+            Admin rights are granted through the Firebase project, never from
+            this dashboard.
+          </p>
+        </div>
+      </div>
+    )
+  }
 
   return (
     <div className="flex h-screen bg-gray-50">
       <Sidebar currentPage={currentPage} onNavigate={setCurrentPage} />
       <main className="flex-1 overflow-auto">
-        <div role="note" className="bg-amber-50 border-b border-amber-200 text-amber-900 text-sm px-8 py-2">
-          Demo data only: no real users, money, payments or withdrawals. Ads and rewards are simulated.
-        </div>
         <PageComponent />
       </main>
     </div>
+  )
+}
+
+export default function App() {
+  return (
+    <AuthProvider>
+      <Shell />
+    </AuthProvider>
   )
 }

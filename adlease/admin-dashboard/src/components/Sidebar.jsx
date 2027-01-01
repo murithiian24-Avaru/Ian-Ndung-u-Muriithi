@@ -1,18 +1,18 @@
 import React from 'react'
 import {
-  LayoutDashboard, Users, Megaphone, PlayCircle,
-  CreditCard, BarChart3, ShieldAlert, LogOut, Smartphone
+  LayoutDashboard, Users, Megaphone, ShieldCheck,
+  CreditCard, BarChart3, LogOut, Smartphone
 } from 'lucide-react'
 import { WITHDRAWALS_ENABLED } from '../features'
+import { useAuth } from '../AuthContext'
 
 const allMenuItems = [
   { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { id: 'users', label: 'Users', icon: Users },
-  { id: 'advertisers', label: 'Advertisers', icon: Megaphone },
-  { id: 'ads', label: 'Advertisements', icon: PlayCircle },
+  { id: 'campaigns', label: 'Campaigns', icon: Megaphone },
+  { id: 'verification', label: 'Verification', icon: ShieldCheck },
   { id: 'withdrawals', label: 'Withdrawals', icon: CreditCard },
   { id: 'analytics', label: 'Analytics', icon: BarChart3 },
-  { id: 'fraud', label: 'Fraud Monitor', icon: ShieldAlert },
 ]
 
 const menuItems = allMenuItems.filter(
@@ -20,6 +20,7 @@ const menuItems = allMenuItems.filter(
 )
 
 export default function Sidebar({ currentPage, onNavigate }) {
+  const { user, signOut } = useAuth()
   return (
     <aside className="w-64 bg-gradient-to-b from-blue-800 to-blue-900 text-white flex flex-col">
       <div className="p-6 border-b border-blue-700">
@@ -58,13 +59,13 @@ export default function Sidebar({ currentPage, onNavigate }) {
       <div className="p-4 border-t border-blue-700">
         <div className="flex items-center gap-3 px-4 py-3">
           <div className="w-8 h-8 bg-blue-600 rounded-full flex items-center justify-center text-sm font-bold">
-            A
+            {(user?.email || 'A')[0].toUpperCase()}
           </div>
-          <div className="flex-1">
-            <p className="text-sm font-medium">Admin</p>
-            <p className="text-xs text-blue-300">admin@adlease.com</p>
+          <div className="flex-1 min-w-0">
+            <p className="text-sm font-medium truncate">{user?.email}</p>
+            <p className="text-xs text-blue-300">Administrator</p>
           </div>
-          <button className="text-blue-300 hover:text-white">
+          <button onClick={signOut} title="Sign out" className="text-blue-300 hover:text-white">
             <LogOut className="w-4 h-4" />
           </button>
         </div>
