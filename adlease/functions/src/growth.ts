@@ -56,6 +56,34 @@ function dedupeId(prefix: string, email: string): string {
   return `${prefix}_${createHash("sha256").update(email).digest("hex").slice(0, 24)}`;
 }
 
+// Public intake is unauthenticated by design, so it needs an abuse ceiling:
+// without one, scripted unique-email submissions could generate unbounded
+// Firestore writes (and Blaze costs). The throttle is a fixed-window global
+// counter per intake lane — under attack the lane degrades to
+// resource-exhausted for everyone rather than running up a bill.
+const INTAKE_LIMIT_PER_MINUTE = 60;
+
+async function enforceIntakeThrottle(lane: string): Promise<void> {
+  const bucket = Math.floor(Date.now() / 60_000);
+  const ref = db().collection("intakeThrottle").doc(`${lane}_${bucket}`);
+  const count = await db().runTransaction(async (tx) => {
+    const snap = await tx.get(ref);
+    const count = (snap.get("count") as number | undefined) ?? 0;
+    tx.set(
+      ref,
+      { count: count + 1, lane, bucket, updatedAt: FieldValue.serverTimestamp() },
+      { merge: true },
+    );
+    return count;
+  });
+  if (count >= INTAKE_LIMIT_PER_MINUTE) {
+    throw new HttpsError(
+      "resource-exhausted",
+      "Too many submissions right now. Please try again in a minute.",
+    );
+  }
+}
+
 const INTERESTS = ["viewer", "advertiser", "partner"];
 const PARTNERSHIP_TYPES = ["device_financing", "distribution", "content", "other"];
 const ENQUIRY_STATUSES = ["new", "contacted", "qualified", "closed"];
@@ -63,6 +91,7 @@ const ENQUIRY_STATUSES = ["new", "contacted", "qualified", "closed"];
 // Early-access waitlist. Callable without an account so interested people can
 // register before deciding to install/sign up.
 export const joinWaitlist = onCall(async (request) => {
+  await enforceIntakeThrottle("waitlist");
   const fullName = textField(request.data?.fullName, "fullName", 100);
   const email = emailField(request.data?.email);
   const interest = String(request.data?.interest ?? "viewer");
@@ -92,6 +121,7 @@ export const joinWaitlist = onCall(async (request) => {
 // same reason as the waitlist: advertisers should not need an app account to
 // register interest.
 export const submitAdvertiserEnquiry = onCall(async (request) => {
+  await enforceIntakeThrottle("advertiserEnquiry");
   const companyName = textField(request.data?.companyName, "companyName", 120);
   const contactName = textField(request.data?.contactName, "contactName", 100);
   const email = emailField(request.data?.email);
@@ -117,6 +147,7 @@ export const submitAdvertiserEnquiry = onCall(async (request) => {
 });
 
 export const submitPartnerEnquiry = onCall(async (request) => {
+  await enforceIntakeThrottle("partnerEnquiry");
   const companyName = textField(request.data?.companyName, "companyName", 120);
   const contactName = textField(request.data?.contactName, "contactName", 100);
   const email = emailField(request.data?.email);

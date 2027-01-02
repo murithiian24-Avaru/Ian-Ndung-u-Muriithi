@@ -256,21 +256,21 @@ export const recordAdImpression = onCall(async (request) => {
 
   const dayStart = new Date();
   dayStart.setUTCHours(0, 0, 0, 0);
-  const todayCount = await db()
+  const todayQuery = db()
     .collection("adImpressions")
     .where("uid", "==", auth.uid)
-    .where("viewedAt", ">=", dayStart)
-    .get();
-  if (todayCount.size >= MAX_IMPRESSIONS_PER_DAY) {
-    throw new HttpsError(
-      "resource-exhausted",
-      "Daily viewing limit reached. Try again tomorrow.",
-    );
-  }
-
-  const impressionRef = db().collection("adImpressions").doc();
-  await db().runTransaction(async (tx) => {
-    tx.create(impressionRef, {
+    .where("viewedAt", ">=", dayStart);
+  // The count must be read inside the transaction — checked outside, two
+  // concurrent calls could both pass under the daily cap.
+  const impressionsToday = await db().runTransaction(async (tx) => {
+    const todayCount = await tx.get(todayQuery);
+    if (todayCount.size >= MAX_IMPRESSIONS_PER_DAY) {
+      throw new HttpsError(
+        "resource-exhausted",
+        "Daily viewing limit reached. Try again tomorrow.",
+      );
+    }
+    tx.create(db().collection("adImpressions").doc(), {
       uid: auth.uid,
       campaignId,
       advertiserName: campaign.get("advertiserName"),
@@ -286,10 +286,11 @@ export const recordAdImpression = onCall(async (request) => {
       },
       { merge: true },
     );
+    return todayCount.size;
   });
   return {
     recorded: true,
-    impressionsToday: todayCount.size + 1,
-    remainingToday: MAX_IMPRESSIONS_PER_DAY - todayCount.size - 1,
+    impressionsToday: impressionsToday + 1,
+    remainingToday: MAX_IMPRESSIONS_PER_DAY - impressionsToday - 1,
   };
 });

@@ -47,6 +47,8 @@ service cloud.firestore {
     match /waitlist/{id} { allow read, write: if false; }
     match /advertiserEnquiries/{id} { allow read, write: if false; }
     match /partnerEnquiries/{id} { allow read, write: if false; }
+    // Anti-abuse counters for the public intake callables — server-only.
+    match /intakeThrottle/{id} { allow read, write: if false; }
 
     match /adSessions/{id} { allow read, write: if false; }
     match /rewardClaims/{id} { allow read, write: if false; }
