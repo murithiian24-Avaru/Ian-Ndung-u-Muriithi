@@ -1,7 +1,6 @@
 import 'dart:convert';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:cloud_functions/cloud_functions.dart';
 import 'package:crypto/crypto.dart';
 import 'package:uuid/uuid.dart';
 import 'package:adlease/config/firebase_config.dart';
@@ -142,7 +141,7 @@ class AdService {
     if (AdLeaseFirebase.ready) {
       // The server validates the campaign, the account status and the daily
       // cap — the client check below is only a fast UX path.
-      await FirebaseFunctions.instance.httpsCallable('recordAdImpression').call(
+      await AdLeaseFirebase.functions.httpsCallable('recordAdImpression').call(
         <String, dynamic>{'campaignId': adId, 'completedFully': completedFully},
       );
     } else if (completedFully && !await canWatchAd(userId)) {

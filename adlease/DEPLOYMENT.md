@@ -155,10 +155,25 @@ node functions/node_modules/firebase-tools/lib/bin/firebase.js login
 firebase use adlease-prod            # or create it in the Console first
 
 # 2. Enable in the Console: Authentication -> Email/Password; Firestore
-#    (choose region, e.g. europe-west1 - record it); Hosting.
+#    (choose region — recommended africa-south1 for Kenya users — PERMANENT,
+#    record it); Hosting.
+#    The Functions deploy region is pinned to africa-south1 in three places
+#    that must match the Firestore choice; if you pick a different region
+#    update all three first:
+#      functions/src/globals.ts (FUNCTIONS_REGION)
+#      lib/config/firebase_config.dart (AdLeaseFirebase.functionsRegion)
+#      admin-dashboard/src/firebase.js (getFunctions region)
 
-# 3. Register the Android app com.avaru.adlease; download
-#    google-services.json -> adlease/android/app/google-services.json.
+# 3. Register apps in adlease-prod:
+#    a) Android app com.avaru.adlease -> download google-services.json ->
+#       adlease/android/app/google-services.json.
+#    b) Web app "AdLease Admin" -> copy its config values (apiKey,
+#       authDomain, projectId, appId) into admin-dashboard/.env.production:
+#         VITE_FIREBASE_API_KEY=...
+#         VITE_FIREBASE_AUTH_DOMAIN=adlease-prod.firebaseapp.com
+#         VITE_FIREBASE_PROJECT_ID=adlease-prod
+#         VITE_FIREBASE_APP_ID=...
+#       (.env.production is git-ignored; the vite build bakes these in.)
 
 # 4. Build + deploy backend.
 cd functions && npm ci && npm run build && cd ..

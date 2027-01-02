@@ -1,11 +1,12 @@
 import 'package:cloud_functions/cloud_functions.dart';
+import 'package:adlease/config/firebase_config.dart';
 
 /// Client for the commercial intake surfaces: early-access waitlist and
 /// advertiser/partner enquiries. All writes go through Cloud Functions so the
 /// collections stay server-only (Firestore denies direct client access).
 class GrowthService {
   GrowthService({FirebaseFunctions? functions})
-    : _functions = functions ?? FirebaseFunctions.instance;
+    : _functions = functions ?? AdLeaseFirebase.functions;
 
   final FirebaseFunctions _functions;
 

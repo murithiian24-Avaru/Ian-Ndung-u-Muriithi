@@ -48,7 +48,10 @@ if (!useEmulator && import.meta.env.VITE_RECAPTCHA_SITE_KEY) {
 }
 
 export const auth = getAuth(app)
-export const functions = getFunctions(app)
+// Region must match FUNCTIONS_REGION in functions/src/globals.ts and
+// AdLeaseFirebase.functionsRegion in lib/config/firebase_config.dart —
+// callable invocations fail if the client targets a different region.
+export const functions = getFunctions(app, 'africa-south1')
 export const db = getFirestore(app)
 
 export const isConfigured = useEmulator || Boolean(import.meta.env.VITE_FIREBASE_API_KEY)

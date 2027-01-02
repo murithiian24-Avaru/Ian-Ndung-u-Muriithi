@@ -14,6 +14,7 @@ import {
   signOut,
 } from "firebase/auth";
 import { getFunctions, connectFunctionsEmulator, httpsCallable } from "firebase/functions";
+import { FUNCTIONS_REGION } from "../src/globals";
 
 const projectId = "demo-adlease";
 process.env.FIREBASE_AUTH_EMULATOR_HOST ??= "127.0.0.1:9099";
@@ -23,7 +24,7 @@ const adminAuth = getAdminAuth(adminApp);
 const clientApp = initializeClientApp({ projectId, apiKey: "fake-api-key", authDomain: "localhost" }, "adlease-callable-test-client");
 const clientAuth = getAuth(clientApp);
 connectAuthEmulator(clientAuth, "http://127.0.0.1:9099", { disableWarnings: true });
-const functions = getFunctions(clientApp, "us-central1");
+const functions = getFunctions(clientApp, FUNCTIONS_REGION);
 connectFunctionsEmulator(functions, "127.0.0.1", 5001);
 
 after(async () => {

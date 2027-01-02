@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:adlease/config/firebase_config.dart';
 import 'package:adlease/models/user_model.dart';
 import 'package:adlease/services/identity_service.dart';
 
@@ -18,7 +19,7 @@ class FirebaseIdentityService implements IdentityService {
     FirebaseFunctions? functions,
     FirebaseFirestore? firestore,
   }) : _auth = auth ?? FirebaseAuth.instance,
-       _functions = functions ?? FirebaseFunctions.instance,
+       _functions = functions ?? AdLeaseFirebase.functions,
        _firestore = firestore ?? FirebaseFirestore.instance;
 
   final FirebaseAuth _auth;

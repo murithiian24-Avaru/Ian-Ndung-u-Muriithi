@@ -34,6 +34,17 @@ class AdLeaseFirebase {
   /// unconfigured installs never touch the plugins.
   static bool ready = false;
 
+  /// Region every callable Cloud Function is deployed to. Must match
+  /// `FUNCTIONS_REGION` in functions/src/globals.ts and the region passed to
+  /// `getFunctions` in admin-dashboard/src/firebase.js — see DEPLOYMENT.md §7.
+  static const functionsRegion = 'africa-south1';
+
+  /// The Functions instance bound to [functionsRegion]. Services must call
+  /// callables through this so the emulator connection (which is attached to
+  /// the same instance) and the production region stay consistent.
+  static FirebaseFunctions get functions =>
+      FirebaseFunctions.instanceFor(region: functionsRegion);
+
   static const _emulatorOptions = FirebaseOptions(
     apiKey: 'demo-api-key',
     appId: '1:000000000000:android:0000000000000000000000',
@@ -84,6 +95,6 @@ class AdLeaseFirebase {
     const host = 'localhost';
     FirebaseAuth.instance.useAuthEmulator(host, 9099);
     FirebaseFirestore.instance.useFirestoreEmulator(host, 8080);
-    FirebaseFunctions.instance.useFunctionsEmulator(host, 5001);
+    functions.useFunctionsEmulator(host, 5001);
   }
 }

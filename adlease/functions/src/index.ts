@@ -1,3 +1,4 @@
+import "./globals";
 import { getAuth, UserRecord } from "firebase-admin/auth";
 export {
   adminDashboardStats,
