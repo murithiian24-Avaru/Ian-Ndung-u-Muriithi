@@ -22,6 +22,47 @@ Day-2 runbook for the deployed backend. All commands assume
 - Admin callables: live-claim check on every call (revocation is immediate).
 - `startAdSession` / `claimReward`: hard-disabled stubs — never re-enable.
 
+## App Check rollout (prepared, not enforced)
+
+The code-side activation already ships:
+
+- **Android app**: `firebase_app_check` activates on real backend startup —
+  Play Integrity in release, debug provider in debug builds only (emulator
+  mode skips it entirely). Activation fails open so pre-registration builds
+  still work.
+- **Admin dashboard**: activates when `VITE_RECAPTCHA_SITE_KEY` is provided
+  at build time (reCAPTCHA v3 site registered to the project in the console).
+
+Rollout sequence (do not skip steps 1–3):
+
+1. **Register providers** — Console → App Check:
+   - Android app `com.avaru.adlease` → Play Integrity (register the app's
+     Play signing / upload cert SHA-256 once Play App Signing is enrolled;
+     for internal testing a **debug token** can be added in the console —
+     never commit or share it).
+   - Web app → reCAPTCHA v3 site key → feed `VITE_RECAPTCHA_SITE_KEY` into
+     the dashboard build env.
+2. **Monitor, don't enforce** — App Check → Requests shows verified vs
+   unverified traffic. Watch for at least one release cycle.
+3. **Enforce gradually** — enable enforcement per product
+   (Functions first: it gates the public intake callables). Any client
+   without attestation then fails — confirm app versions in the wild all
+   carry activation before enforcing.
+4. **Debug tokens** — add per-device debug tokens in the console for QA
+   devices during enforcement testing. Rotate/revoke when staff change;
+   production debug tokens must never be committed or shared.
+
+### Intake throttle review
+
+The 60/min-per-lane global throttle stays as the blast-radius control even
+after App Check: attestation proves a real app, not a real human, so a
+compromised-but-genuine client could still submit spam within limits. 60/min
+across *all* users is deliberately tight for a launch-scale intake — if
+waitlist signups spike legitimately, the lane degrades to retry-later
+rather than silently queueing abuse. Raise `INTAKE_LIMIT_PER_MINUTE` in
+`growth.ts` only with evidence of legitimate saturation (watch
+`intakeThrottle` docs + function `resource-exhausted` rates in the console).
+
 ## Budgets and alerts (recommend at project creation)
 
 - Console → Billing → Budgets & alerts: create a budget (e.g. $10/month) with

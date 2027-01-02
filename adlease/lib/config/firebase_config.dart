@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_app_check/firebase_app_check.dart';
 import 'package:flutter/foundation.dart';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -50,6 +51,7 @@ class AdLeaseFirebase {
     }
     try {
       await Firebase.initializeApp();
+      await _activateAppCheck();
       ready = true;
       return true;
     } catch (_) {
@@ -57,6 +59,24 @@ class AdLeaseFirebase {
       // must stay unavailable until a real Firebase project is configured.
       ready = false;
       return false;
+    }
+  }
+
+  /// App Check attestation for the production backend. Play Integrity is the
+  /// release provider; the debug provider only exists in debug builds (its
+  /// tokens are developer devices, never production credentials). If a build
+  /// predates Play Integrity registration, activation simply fails open —
+  /// the app still works until enforcement is enabled in the console.
+  static Future<void> _activateAppCheck() async {
+    try {
+      await FirebaseAppCheck.instance.activate(
+        androidProvider: kDebugMode
+            ? AndroidProvider.debug
+            : AndroidProvider.playIntegrity,
+      );
+    } catch (_) {
+      // Non-fatal: enforcement is a console-side rollout decision; an app that
+      // cannot attest yet must not hard-fail before enforcement exists.
     }
   }
 

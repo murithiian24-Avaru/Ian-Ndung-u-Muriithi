@@ -2,6 +2,7 @@ import { initializeApp } from 'firebase/app'
 import { getAuth, connectAuthEmulator } from 'firebase/auth'
 import { getFunctions, connectFunctionsEmulator } from 'firebase/functions'
 import { getFirestore, connectFirestoreEmulator } from 'firebase/firestore'
+import { initializeAppCheck, ReCaptchaV3Provider } from 'firebase/app-check'
 
 // Configuration comes from build-time environment variables — no credentials
 // are committed. For local development create admin-dashboard/.env.local:
@@ -12,6 +13,9 @@ import { getFirestore, connectFirestoreEmulator } from 'firebase/firestore'
 // For the emulator suite instead:
 //   VITE_FIREBASE_EMULATOR=true
 //   VITE_FIREBASE_PROJECT_ID=demo-adlease
+// App Check (reCAPTCHA v3 site key from the Firebase console; enabling
+// enforcement is a separate console decision — see OPERATIONS.md):
+//   VITE_RECAPTCHA_SITE_KEY=...
 const useEmulator = import.meta.env.VITE_FIREBASE_EMULATOR === 'true'
 
 const app = initializeApp(
@@ -29,6 +33,19 @@ const app = initializeApp(
         appId: import.meta.env.VITE_FIREBASE_APP_ID,
       }
 )
+
+// App Check activates only when a real site key is supplied — builds without
+// one still work until enforcement is turned on in the console.
+if (!useEmulator && import.meta.env.VITE_RECAPTCHA_SITE_KEY) {
+  try {
+    initializeAppCheck(app, {
+      provider: new ReCaptchaV3Provider(import.meta.env.VITE_RECAPTCHA_SITE_KEY),
+      isTokenAutoRefreshEnabled: true,
+    })
+  } catch {
+    // Non-fatal: an unattested dashboard degrades gracefully until enforcement.
+  }
+}
 
 export const auth = getAuth(app)
 export const functions = getFunctions(app)

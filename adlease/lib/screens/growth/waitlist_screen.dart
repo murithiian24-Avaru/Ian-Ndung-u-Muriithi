@@ -15,7 +15,9 @@ class _WaitlistScreenState extends State<WaitlistScreen> {
   final _nameController = TextEditingController();
   final _emailController = TextEditingController();
   final _phoneController = TextEditingController();
-  final GrowthService _growth = GrowthService();
+  // Lazily built on submit: FirebaseFunctions.instance requires an
+  // initialized app, which tests and the backend-unavailable path lack.
+  late final GrowthService _growth = GrowthService();
   String _interest = 'viewer';
   bool _submitting = false;
   bool _done = false;

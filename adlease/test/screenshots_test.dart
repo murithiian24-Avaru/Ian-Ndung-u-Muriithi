@@ -13,6 +13,8 @@ import 'package:adlease/screens/home/main_navigation.dart';
 import 'package:adlease/screens/profile/profile_screen.dart';
 import 'package:adlease/screens/settings/settings_screen.dart';
 import 'package:adlease/screens/splash/splash_screen.dart';
+import 'package:adlease/screens/growth/waitlist_screen.dart';
+import 'package:adlease/screens/growth/business_enquiry_screen.dart';
 
 import 'helpers/test_harness.dart';
 
@@ -144,6 +146,23 @@ void main() {
           ThemeMode.light,
           true,
           () => const ProfileScreen(),
+        ),
+        (
+          '12-waitlist-redmi',
+          _redmiTall,
+          1.0,
+          ThemeMode.light,
+          true,
+          () => const WaitlistScreen(),
+        ),
+        (
+          '13-advertiser-enquiry-redmi',
+          _redmiTall,
+          1.0,
+          ThemeMode.light,
+          true,
+          () =>
+              const BusinessEnquiryScreen(kind: BusinessEnquiryKind.advertiser),
         ),
       ];
 

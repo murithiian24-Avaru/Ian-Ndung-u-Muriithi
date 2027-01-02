@@ -24,7 +24,7 @@ class _BusinessEnquiryScreenState extends State<BusinessEnquiryScreen> {
   final _emailController = TextEditingController();
   final _phoneController = TextEditingController();
   final _notesController = TextEditingController();
-  final GrowthService _growth = GrowthService();
+  late final GrowthService _growth = GrowthService();
   String _partnershipType = 'device_financing';
   bool _submitting = false;
   bool _done = false;
